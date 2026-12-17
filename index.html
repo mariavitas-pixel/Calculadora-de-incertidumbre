@@ -291,6 +291,9 @@
             <button type="button" id="btn-gum-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
               Limpiar Datos
             </button>
+            <button type="button" id="btn-gum-catalogo-5m" class="px-3 py-2 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-teal-300 border border-slate-700 transition cursor-pointer">
+              + Catálogo 5M (Cristalería, Error Humano…)
+            </button>
             <button type="button" id="btn-gum-agregar-comp" class="px-3 py-2 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white transition cursor-pointer">
               + Agregar Componente
             </button>
@@ -569,6 +572,9 @@
             <button type="button" id="btn-ana-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
               Limpiar Datos
             </button>
+            <button type="button" id="btn-ana-catalogo-5m" class="px-3 py-2 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-teal-300 border border-slate-700 transition cursor-pointer">
+              + Catálogo 5M (Cristalería, Error Humano…)
+            </button>
           </div>
         </div>
 
@@ -788,6 +794,9 @@
             <button type="button" id="btn-micro-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
               Limpiar Datos
             </button>
+            <button type="button" id="btn-micro-catalogo-5m" class="px-3 py-2 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-teal-300 border border-slate-700 transition cursor-pointer">
+              + Catálogo 5M (Cristalería, Error Humano…)
+            </button>
           </div>
         </div>
 
@@ -934,6 +943,9 @@
             </button>
             <button type="button" id="btn-pr005-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
               Limpiar Datos
+            </button>
+            <button type="button" id="btn-pr005-catalogo-5m" class="px-3 py-2 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-teal-300 border border-slate-700 transition cursor-pointer">
+              + Catálogo 5M (Cristalería, Error Humano…)
             </button>
           </div>
         </div>
@@ -2840,6 +2852,119 @@
         else if (tabName === 'normas') renderNormas(document.getElementById('glosario-filtro').value);
       }
 
+
+      var CATALOGO_5M = [
+        { id: 'g1', cat: 'glassware', catLabel: 'Cristalería', title: 'Matraz aforado Clase A (ISO 1042)', desc: 'Tolerancia de fabricación ±Tol a 20 °C. Distribución triangular (a/√6) según EURACHEM.', formula: 'u = ±Tol / √6', comp: { nombre: 'Tolerancia matraz aforado Clase A', xVal: 100, tipo: 'B', metodo: 'tri_a', datoBase: 0.10, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'g2', cat: 'glassware', catLabel: 'Cristalería', title: 'Pipeta / Bureta Clase A (ISO 648 / 385)', desc: 'Tolerancia de fabricación de pipetas aforadas o buretas Clase A.', formula: 'u = ±Tol / √6', comp: { nombre: 'Tolerancia pipeta/bureta Clase A', xVal: 10, tipo: 'B', metodo: 'tri_a', datoBase: 0.02, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'g3', cat: 'glassware', catLabel: 'Cristalería', title: 'Dilatación térmica en volumen (ΔT)', desc: 'Efecto de la temperatura ambiental sobre el líquido acuoso y el vidrio.', formula: 'ΔV = V · γ · ΔT ; u = ΔV / √3', comp: { nombre: 'Efecto temperatura ΔT en volumen', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.063, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'a1', cat: 'analyst', catLabel: 'Error Humano', title: 'Repetibilidad de enrase / pipeteo', desc: 'Variabilidad del analista al ajustar el menisco sobre la línea de aforo (Tipo A).', formula: 'u = s / √n (réplicas)', comp: { nombre: 'Repetibilidad de enrase (analista)', xVal: 10, tipo: 'A', metodo: 'replicas', replicasStr: '10.002, 9.998, 10.001, 9.999, 10.003, 10.000', datoBase: 0, param: 6, coefSens: 1, grados: 5 } },
+        { id: 'a2', cat: 'analyst', catLabel: 'Error Humano', title: 'Punto final en titulación visual', desc: 'Apreciación visual del viraje del indicador / exceso de media gota (≈ 0.025 mL).', formula: 'u = a / √3', comp: { nombre: 'Punto final titulación (analista)', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.025, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'a3', cat: 'analyst', catLabel: 'Error Humano', title: 'Error de lectura / paralaje analógico', desc: 'Apreciación en escalas graduadas de buretas, probetas o termómetros.', formula: 'u = (Div / 2) / √6', comp: { nombre: 'Error de paralaje / lectura', xVal: 0, tipo: 'B', metodo: 'tri_a', datoBase: 0.05, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'a4', cat: 'analyst', catLabel: 'Error Humano', title: 'Reproducibilidad intermedia entre analistas', desc: 'Variabilidad al ejecutar el mismo POE entre distintos analistas o días.', formula: 'u = s_R / √n (réplicas)', comp: { nombre: 'Reproducibilidad entre analistas', xVal: 100, tipo: 'A', metodo: 'replicas', replicasStr: '100.12, 99.89, 100.05, 99.94, 100.08, 99.92', datoBase: 0, param: 6, coefSens: 1, grados: 5 } },
+        { id: 'e1', cat: 'equipment', catLabel: 'Equipos', title: 'Certificado de calibración (U, k=2)', desc: 'Incertidumbre expandida tomada del certificado acreditado ISO/IEC 17025.', formula: 'u = U_cert / k', comp: { nombre: 'Certificado de calibración (k=2)', xVal: 0, tipo: 'B', metodo: 'cert_k', datoBase: 0.0002, param: 2, coefSens: 1, grados: Infinity } },
+        { id: 'e2', cat: 'equipment', catLabel: 'Equipos', title: 'Resolución digital del instrumento (d)', desc: 'Redondeo del último dígito significativo en pantalla digital.', formula: 'u = (d / 2) / √3', comp: { nombre: 'Resolución digital (d)', xVal: 0, tipo: 'B', metodo: 'res_rect', datoBase: 0.0001, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'e3', cat: 'equipment', catLabel: 'Equipos', title: 'Deriva entre calibraciones', desc: 'Variación histórica del instrumento entre dos calibraciones sucesivas.', formula: 'u = Deriva / √3', comp: { nombre: 'Deriva instrumental', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.0001, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'e4', cat: 'equipment', catLabel: 'Equipos', title: 'Error de excentricidad en balanza', desc: 'Diferencia máxima por descentrado de carga sobre el platillo.', formula: 'u = ΔI_exc / √3', comp: { nombre: 'Excentricidad de balanza', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.0001, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'm1', cat: 'materials', catLabel: 'Reactivos', title: 'Pureza de reactivo / MRC', desc: 'Tolerancia de pureza declarada por el fabricante o certificado ISO 17034.', formula: 'u = a_pureza / √3', comp: { nombre: 'Pureza del reactivo / MRC', xVal: 100, tipo: 'B', metodo: 'rect_a', datoBase: 0.15, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'm2', cat: 'materials', catLabel: 'Reactivos', title: 'Sesgo / Recuperación en matriz', desc: 'Recuperación incompleta del método químico cuando no se corrige.', formula: 'u = |1 − R| / √3', comp: { nombre: 'Sesgo / Recuperación en matriz', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.04, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'm3', cat: 'materials', catLabel: 'Reactivos', title: 'Masa molar (tablas IUPAC)', desc: 'Incertidumbre combinada de los pesos atómicos del compuesto.', formula: 'u = a_IUPAC / √3', comp: { nombre: 'Masa molar IUPAC', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.002, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'v1', cat: 'environment', catLabel: 'Ambiente', title: 'Gradiente espacial de temperatura', desc: 'Diferencia de temperatura dentro de horno, baño, cámara o sala.', formula: 'u = ΔT / √3', comp: { nombre: 'Gradiente térmico ambiental', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.35, param: 1, coefSens: 1, grados: Infinity } },
+        { id: 'v2', cat: 'environment', catLabel: 'Ambiente', title: 'Empuje aerostático del aire', desc: 'Corrección por densidad del aire en pesadas de alta exactitud.', formula: 'u ≈ m · u(ρ_aire) · |1/ρ₁ − 1/ρ₂|', comp: { nombre: 'Empuje aerostático del aire', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.00012, param: 1, coefSens: 1, grados: Infinity } }
+      ];
+
+      function renderCatalogo5M(cat) {
+        var grid = document.getElementById('cat5m-grid');
+        if (!grid) return;
+        var list = cat === 'all' ? CATALOGO_5M : CATALOGO_5M.filter(function (i) { return i.cat === cat; });
+        grid.innerHTML = list.map(function (item) {
+          return '<div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between gap-2 shadow-xs">' +
+            '<div class="space-y-1">' +
+            '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-tealmetro-50 text-tealmetro-700 border border-teal-200">' + item.catLabel + '</span>' +
+            '<span class="text-[10px] num-mono text-slate-500">Tipo ' + item.comp.tipo + '</span>' +
+            '</div>' +
+            '<h4 class="text-xs sm:text-sm font-bold text-navy-900">' + item.title + '</h4>' +
+            '<p class="text-xs text-slate-600">' + item.desc + '</p>' +
+            '<div class="num-mono text-[11px] bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-700">' + item.formula + '</div>' +
+            '</div>' +
+            '<div class="flex justify-end pt-1">' +
+            '<button type="button" data-cat5m-insert="' + item.id + '" class="px-3 py-1.5 rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white text-xs font-semibold cursor-pointer">+ Insertar en GUM</button>' +
+            '</div>' +
+            '</div>';
+        }).join('');
+      }
+
+      var cat5mTarget = 'gum';
+      function bindCatalogo5M() {
+        var btnOpen = document.getElementById('btn-gum-catalogo-5m');
+        var btnOpenAna = document.getElementById('btn-ana-catalogo-5m');
+        var btnOpenMicro = document.getElementById('btn-micro-catalogo-5m');
+        var btnOpenPr005 = document.getElementById('btn-pr005-catalogo-5m');
+        var btnClose = document.getElementById('btn-cerrar-catalogo-5m');
+        var modal = document.getElementById('modal-catalogo-5m');
+        var filtros = document.getElementById('cat5m-filtros');
+        var grid = document.getElementById('cat5m-grid');
+        if (!modal) return;
+
+        function abrirCat5M(target) {
+          cat5mTarget = target;
+          renderCatalogo5M('all');
+          modal.classList.remove('hidden');
+        }
+        if (btnOpen) btnOpen.addEventListener('click', function () { abrirCat5M('gum'); });
+        if (btnOpenAna) btnOpenAna.addEventListener('click', function () { abrirCat5M('analisis'); });
+        if (btnOpenMicro) btnOpenMicro.addEventListener('click', function () { abrirCat5M('micro'); });
+        if (btnOpenPr005) btnOpenPr005.addEventListener('click', function () { abrirCat5M('pr005'); });
+        btnClose.addEventListener('click', function () { modal.classList.add('hidden'); });
+        modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.add('hidden'); });
+
+        filtros.addEventListener('click', function (e) {
+          var b = e.target.closest('button[data-cat]');
+          if (!b) return;
+          var cat = b.getAttribute('data-cat');
+          filtros.querySelectorAll('.cat5m-btn').forEach(function (el) {
+            el.className = el === b
+              ? 'cat5m-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-navy-900 text-white cursor-pointer'
+              : 'cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer';
+          });
+          renderCatalogo5M(cat);
+        });
+
+        grid.addEventListener('click', function (e) {
+          var b = e.target.closest('button[data-cat5m-insert]');
+          if (!b) return;
+          var id = b.getAttribute('data-cat5m-insert');
+          var item = CATALOGO_5M.find(function (x) { return x.id === id; });
+          if (!item) return;
+          if (cat5mTarget === 'analisis') {
+            var anaDescEl = document.getElementById('ana-extra-desc');
+            var anaPctEl = document.getElementById('ana-extra-pct');
+            if (anaDescEl) anaDescEl.value = item.comp.nombre;
+            if (anaPctEl) anaPctEl.value = item.comp.datoBase;
+            calcularAnalisis();
+            mostrarNotificacion('Aplicada fuente 5M en Análisis (Otros / Tipo B): ' + item.comp.nombre, false);
+          } else if (cat5mTarget === 'micro') {
+            var microUmatEl = document.getElementById('micro-umat');
+            if (microUmatEl) microUmatEl.value = item.comp.datoBase;
+            calcularMicro();
+            mostrarNotificacion('Aplicada fuente 5M en Microbiología (u_mat): ' + item.comp.nombre, false);
+          } else if (cat5mTarget === 'pr005') {
+            var pr005AdicEl = document.getElementById('pr005-u-adicional');
+            if (pr005AdicEl) pr005AdicEl.value = item.comp.datoBase;
+            calcularPR005();
+            mostrarNotificacion('Aplicada fuente 5M en PR005 (u_adicional): ' + item.comp.nombre, false);
+          } else {
+            gumComps.push(nuevaCompGUM(item.comp));
+            renderTablaGUM();
+            renderCorrPairsGUM();
+            calcularGUM();
+            mostrarNotificacion('Agregada fuente 5M en GUM: ' + item.comp.nombre, false);
+          }
+          saveToLocalStorage();
+          modal.classList.add('hidden');
+        });
+      }
+
       function bindEvents() {
         document.querySelectorAll('.tab-btn').forEach(function (btn) {
           btn.addEventListener('click', function () { activarTab(btn.getAttribute('data-tab')); saveToLocalStorage(); });
@@ -3030,8 +3155,32 @@
           activarTab('guia');
         }
         bindEvents();
+        bindCatalogo5M();
       });
     })();
   </script>
+
+  <!-- Modal Catálogo 5M de Fuentes de Incertidumbre -->
+  <div id="modal-catalogo-5m" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">Catálogo Rápido de Fuentes 5M (Ishikawa)</h3>
+          <p class="text-xs text-slate-300">Haz clic en «+ Insertar» para añadir cristalería, error humano, equipos, reactivos o ambiente al módulo activo.</p>
+        </div>
+        <button type="button" id="btn-cerrar-catalogo-5m" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">Cerrar</button>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2" id="cat5m-filtros">
+        <button type="button" data-cat="all" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-navy-900 text-white cursor-pointer">Todas</button>
+        <button type="button" data-cat="glassware" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">🧪 Cristalería</button>
+        <button type="button" data-cat="analyst" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">👩‍🔬 Error Humano / Analista</button>
+        <button type="button" data-cat="equipment" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">⚖️ Equipos</button>
+        <button type="button" data-cat="materials" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">🧬 Reactivos / Muestra</button>
+        <button type="button" data-cat="environment" class="cat5m-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">🌡️ Ambiente</button>
+      </div>
+      <div id="cat5m-grid" class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-slate-100/60"></div>
+    </div>
+  </div>
+
 </body>
 </html>
