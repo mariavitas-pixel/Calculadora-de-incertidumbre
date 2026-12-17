@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora y Guía de Incertidumbre Metrológica y del Análisis v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            navy: {
+              900: '#0f172a',
+              850: '#17223b',
+              800: '#1e293b'
+            },
+            tealmetro: {
+              600: '#0d9488',
+              700: '#0f766e',
+              50: '#f0fdfa'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num-mono {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .contrib-track {
+      width: 100%;
+      height: 7px;
+      background-color: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .contrib-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0d9488 0%, #0f766e 100%);
+      border-radius: 9999px;
+      transition: width 0.25s ease;
+    }
+
+    .mode-panel {
+      animation: panelFadeIn 0.2s ease-out;
+    }
+
+    @keyframes panelFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    input:disabled {
+      background-color: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: #ffffff !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+  <!-- Encabezado principal -->
+  <header class="bg-navy-900 text-white border-b border-slate-800 shadow-sm no-print">
+    <div class="h-1.5 w-full bg-gradient-to-r from-teal-400 via-tealmetro-600 to-cyan-500"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-300">
+            Metrología Legal, Científica e Industrial | Sistema Internacional de Unidades (SI)
+          </p>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
+            Calculadora y Guía de Incertidumbre Metrológica y del Análisis
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            JCGM 200:2012 (VIM), JCGM 100:2008 (GUM), JCGM 106:2012, M3003:2012, ISO 22514-7:2012, ISO/IEC 17025:2017, ISO 10012, ISO 9001, SI, ISO 19036:2019 y PR005-CEP-I&amp;D.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-imprimir" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white shadow-xs transition cursor-pointer">
+            Imprimir / Guardar PDF
+          </button>
+          <button type="button" id="btn-copiar-informe" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">
+            Copiar Informe
+          </button>
+          <button type="button" id="btn-exportar-json" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">
+            Exportar JSON
+          </button>
+          <label class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">
+            Importar JSON
+            <input type="file" id="input-importar-json" accept=".json,application/json" class="hidden">
+          </label>
+          <button type="button" id="btn-limpiar-todo" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-700 transition cursor-pointer">
+            Limpiar Todo
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de navegación de 6 módulos -->
+      <nav aria-label="Módulos de la calculadora y guías" class="mt-5 flex flex-wrap gap-2 border-t border-slate-800 pt-4">
+        <button type="button" data-tab="guia" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          1. Guía Paso a Paso
+        </button>
+        <button type="button" data-tab="gum" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          2. Calculadora GUM (Medición)
+        </button>
+        <button type="button" data-tab="analisis" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          3. Incertidumbre del Análisis
+        </button>
+        <button type="button" data-tab="micro" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          4. Microbiología (Top-Down)
+        </button>
+        <button type="button" data-tab="pr005" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          5. Procedimiento PR005-CEP-I&amp;D
+        </button>
+        <button type="button" data-tab="normas" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          6. Normas y Glosario
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Indicador de módulo activo y estado de autoguardado -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-5 no-print">
+    <div class="bg-white rounded-xl shadow-xs border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-tealmetro-600"></span>
+        <span id="modulo-activo-texto" class="text-xs sm:text-sm font-semibold text-navy-900">
+          Módulo activo: Guía Paso a Paso
+        </span>
+        <span id="modulo-activo-desc" class="text-xs text-slate-500">
+          — Los módulos son independientes; elija el que corresponda a su ensayo o calibración.
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="autosave-status" class="text-xs font-medium text-tealmetro-700 bg-tealmetro-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+          Autoguardado activo
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banner de mensajes (sin alert ni confirm) -->
+  <div id="notificacion-banner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-4 no-print">
+    <div id="notificacion-box" class="rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-4 shadow-xs">
+      <span id="notificacion-texto"></span>
+      <button type="button" id="btn-cerrar-notificacion" class="text-xs font-semibold underline cursor-pointer">
+        Cerrar
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- TRAZABILIDAD DEL INFORME (VISIBLE EN IMPRESIÓN Y EDITABLE EN MÓDULOS) -->
+    <!-- ===================================================================== -->
+    <section class="bg-white rounded-xl shadow-xs border border-slate-200/90 p-4 print-card">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <h2 class="text-xs sm:text-sm font-bold text-navy-900 uppercase tracking-wider">
+          Datos de Trazabilidad Metrológica del Informe (ISO/IEC 17025)
+        </h2>
+        <span class="text-xs text-slate-500 no-print">Se incluyen automáticamente al imprimir/exportar</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div>
+          <label for="meta-muestra" class="block font-semibold text-slate-600 mb-1">Análisis/Instrumento</label>
+          <input type="text" id="meta-muestra" placeholder="Ej. Lote 2026-041" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+        </div>
+        <div>
+          <label for="meta-metodo" class="block font-semibold text-slate-600 mb-1">Método / Procedimiento</label>
+          <input type="text" id="meta-metodo" placeholder="Ej. PR005 / ISO 17025" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+        </div>
+        <div>
+          <label for="meta-analista" class="block font-semibold text-slate-600 mb-1">Analista / Metrólogo</label>
+          <input type="text" id="meta-analista" placeholder="Nombre del responsable" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+        </div>
+        <div>
+          <label for="meta-patron" class="block font-semibold text-slate-600 mb-1">Patrón / Certificado</label>
+          <input type="text" id="meta-patron" placeholder="Ej. Cert. CAL-2026-018" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+        </div>
+        <div>
+          <label for="meta-fecha" class="block font-semibold text-slate-600 mb-1">Fecha</label>
+          <input type="date" id="meta-fecha" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 1. GUÍA PASO A PASO                                                   -->
+    <!-- ===================================================================== -->
+    <section id="panel-guia" class="mode-panel space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+              Metodología Estructurada
+            </span>
+            <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+              Guía Paso a Paso: Medición, Análisis y Microbiología Top-Down
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Seleccione una ruta para revisar el procedimiento completo conforme a JCGM 100:2008, JCGM 200:2012, ISO/IEC 17025:2017, ISO 19036:2019 y PR005-CEP-I&amp;D.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" data-guide-track="medicion" class="guide-track-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Incertidumbre de la Medición
+            </button>
+            <button type="button" data-guide-track="analisis" class="guide-track-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Incertidumbre del Análisis
+            </button>
+            <button type="button" data-guide-track="microbiologia" class="guide-track-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Microbiología Top-Down
+            </button>
+          </div>
+        </div>
+        <div id="guia-contenido" class="mt-6 space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. CALCULADORA GUM (MEDICIÓN)                                         -->
+    <!-- ===================================================================== -->
+    <section id="panel-gum" class="mode-panel hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+              JCGM 100:2008 | JCGM 200:2012 | JCGM 106:2012 | M3003:2012 | ISO 22514-7:2012 | PR005
+            </span>
+            <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+              Calculadora GUM de Incertidumbre de Medición
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Modelo matemático Y = f(X<sub>1</sub>…X<sub>N</sub>) con evaluador seguro de fórmulas, Tipo A (con réplicas directas) y Tipo B, múltiples pares correlacionados, grados efectivos ν<sub>eff</sub>, redondeo PR005/GUM, conformidad (LA) y capacidad (C<sub>m</sub> / C<sub>mk</sub>).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-gum-preset-bloque" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Bloque Patrón (GUM H.1)
+            </button>
+            <button type="button" id="btn-gum-preset-formula" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Fórmula y Capacidad
+            </button>
+            <button type="button" id="btn-gum-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
+              Limpiar Datos
+            </button>
+            <button type="button" id="btn-gum-agregar-comp" class="px-3 py-2 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white transition cursor-pointer">
+              + Agregar Componente
+            </button>
+          </div>
+        </div>
+
+        <!-- Modelo matemático y parámetros del mensurando -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+          <h3 class="text-sm font-bold text-navy-900">1. Mensurando y Modelo Matemático Y = f(X<sub>1</sub>…X<sub>N</sub>)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="gum-mensurando" class="block text-xs font-semibold text-slate-700 mb-1">
+                Mensurando / identificación
+              </label>
+              <input type="text" id="gum-mensurando" value="Longitud de bloque patrón a 20 °C" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-modelo-modo" class="block text-xs font-semibold text-slate-700 mb-1">
+                Modo del modelo matemático
+              </label>
+              <select id="gum-modelo-modo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="lineal" selected>Lineal / directo (y ingresado o suma ponderada)</option>
+                <option value="suma_resta">Suma / resta de entradas (X₁ + X₂ − …)</option>
+                <option value="producto_cociente">Producto / cociente de entradas</option>
+                <option value="personalizada">Fórmula personalizada segura f(x₁, x₂, …)</option>
+              </select>
+            </div>
+            <div>
+              <label for="gum-estimacion-y" class="block text-xs font-semibold text-slate-700 mb-1">
+                Estimación de salida (y)
+              </label>
+              <input type="number" step="any" id="gum-estimacion-y" value="50.000838" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-unidad" class="block text-xs font-semibold text-slate-700 mb-1">
+                Unidad (SI)
+              </label>
+              <input type="text" id="gum-unidad" value="mm" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+          </div>
+
+          <div id="gum-formula-wrap" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+            <div class="lg:col-span-2">
+              <label for="gum-formula-expr" class="block text-xs font-semibold text-slate-700 mb-1">
+                Fórmula f(x1, x2, …) — operadores: <code class="font-mono">+ - * / ^ sqrt sin cos tan exp log ln abs pi e</code>
+              </label>
+              <input type="text" id="gum-formula-expr" value="x1 + x2 - x1 * x3 * x4" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-navy-900 mt-6 cursor-pointer">
+                <input type="checkbox" id="gum-auto-y-formula" checked class="rounded border-slate-300 text-tealmetro-600">
+                Calcular y y derivadas c<sub>i</sub> automáticamente desde f(x)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Correlación y factor de cobertura -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">2. Correlación entre Entradas (GUM 5.2 / PR005 Ec. 13–14)</h3>
+            <div>
+              <label for="gum-corr-modo" class="block text-xs font-semibold text-slate-700 mb-1">
+                Tratamiento de correlación
+              </label>
+              <select id="gum-corr-modo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="independiente" selected>Entradas independientes (r = 0)</option>
+                <option value="par_r">Múltiples pares correlacionados r(xᵢ, xⱼ)</option>
+                <option value="maxima_pr005">Correlación máxima PR005: u_c = Σ |cᵢ|·u(xᵢ)</option>
+              </select>
+            </div>
+            <div id="gum-corr-par-wrap" class="hidden space-y-2.5 pt-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-600">Agregue todos los pares con r ∈ [−1, 1]:</span>
+                <button type="button" id="btn-gum-add-pair" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white cursor-pointer no-print">
+                  + Añadir par
+                </button>
+              </div>
+              <div id="gum-corr-pairs-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">3. Factor de Cobertura k y Grados Efectivos ν<sub>eff</sub></h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="gum-k-modo" class="block text-xs font-semibold text-slate-700 mb-1">Método de selección de k</label>
+                <select id="gum-k-modo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="welch_99" selected>Welch-Satterthwaite (t al 99%)</option>
+                  <option value="welch_95">Welch-Satterthwaite (t al 95%)</option>
+                  <option value="welch_90">Welch-Satterthwaite (t al 90%)</option>
+                  <option value="normal_95">Normal aproximada (k = 1.96)</option>
+                  <option value="normal_99">Normal aproximada (k = 2.576)</option>
+                  <option value="k2_approx">Práctico k = 2 (~95%)</option>
+                  <option value="k3_approx">Práctico k = 3 (~99%)</option>
+                  <option value="manual">Factor k manual</option>
+                </select>
+              </div>
+              <div id="gum-k-manual-wrap" class="hidden">
+                <label for="gum-k-manual" class="block text-xs font-semibold text-slate-700 mb-1">Factor k manual</label>
+                <input type="number" step="any" min="0.1" id="gum-k-manual" value="2.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">
+              Cálculo continuo de cuantiles <em>t</em> de Student (Acklam + Cornish-Fisher) según ν<sub>eff</sub> de Welch-Satterthwaite.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabla dinámica de componentes -->
+        <div class="space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <h3 class="text-sm font-bold text-navy-900">4. Componentes de Incertidumbre (Tipo A y Tipo B)</h3>
+            <span class="text-xs text-slate-500">En Tipo A puede elegir «Serie de réplicas» para calcular x̄, s, u<sub>A</sub> y ν automáticamente.</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-100 text-navy-900 font-semibold">
+                <tr>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Fuente / magnitud</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Estimación x<sub>i</sub></th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Tipo</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Método / distribución</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Dato base / Réplicas</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Parám. (n / k / β)</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Coef. c<sub>i</sub></th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">Grados ν<sub>i</sub></th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">u<sub>i</sub>(y)</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200">% Var.</th>
+                  <th class="py-2.5 px-2.5 border-b border-slate-200 no-print">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="gum-tabla-body" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mini simulador / ayuda visual de distribuciones Tipo B -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold text-navy-900">Ayuda visual de distribuciones Tipo B (GUM 4.3)</h3>
+              <p class="text-xs text-slate-600">Seleccione una distribución para ver su forma y fórmula de conversión a incertidumbre típica u(x<sub>i</sub>).</p>
+            </div>
+            <select id="dist-help-select" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white font-medium">
+              <option value="rect_a">Rectangular / Uniforme (a / √3)</option>
+              <option value="tri_a">Triangular simétrica (a / √6)</option>
+              <option value="trap_a">Trapezoidal (a·√((1+β²)/6))</option>
+              <option value="u_arc">En forma de U / Arcoseno (a / √2)</option>
+              <option value="normal_95">Normal / Certificado (U / k)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div id="dist-help-text" class="md:col-span-2 text-xs text-slate-700 bg-white rounded-lg border border-slate-200 p-3 space-y-1"></div>
+            <div class="bg-white rounded-lg border border-slate-200 p-2 flex items-center justify-center">
+              <svg id="dist-help-svg" viewBox="0 0 220 90" class="w-full max-w-[220px] h-auto"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Conformidad (JCGM 106 / M3003 / PR005) y Capacidad de Medición (ISO 22514-7) -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <h3 class="text-sm font-bold text-navy-900">
+            5. Evaluación de Conformidad / Límite LA (JCGM 106, M3003, PR005) y Capacidad C<sub>m</sub> / C<sub>mk</sub> (ISO 22514-7)
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <label for="gum-lsl" class="block text-xs font-semibold text-slate-700 mb-1">Límite inferior (LSL)</label>
+              <input type="number" step="any" id="gum-lsl" value="50.000000" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-usl" class="block text-xs font-semibold text-slate-700 mb-1">Límite superior (USL)</label>
+              <input type="number" step="any" id="gum-usl" value="50.002000" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-guard-mult" class="block text-xs font-semibold text-slate-700 mb-1">Banda de guarda (m · U)</label>
+              <input type="number" step="0.1" min="0" id="gum-guard-mult" value="1.0" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-proceso-sd" class="block text-xs font-semibold text-slate-700 mb-1">Desv. típica proceso (σ<sub>p</sub>)</label>
+              <input type="number" step="any" min="0" id="gum-proceso-sd" value="0.000200" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            </div>
+            <div>
+              <label for="gum-tol-calc" class="block text-xs font-semibold text-slate-700 mb-1">Tolerancia T = USL − LSL</label>
+              <input type="text" id="gum-tol-calc" readonly class="num-mono w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700">
+            </div>
+          </div>
+          <!-- Gráfico SVG de conformidad GUM -->
+          <div class="bg-white rounded-lg border border-slate-200 p-3">
+            <div class="text-[11px] font-semibold text-slate-600 mb-1">Gráfico de conformidad: límites [LSL, USL], banda de guarda e intervalo y ± U</div>
+            <svg id="gum-conf-svg" viewBox="0 0 600 95" class="w-full h-auto"></svg>
+          </div>
+        </div>
+
+        <!-- Resultados GUM -->
+        <div id="gum-resultados" class="space-y-4"></div>
+
+        <!-- Presupuesto de incertidumbre ordenable y exportable -->
+        <div id="gum-presupuesto-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h4 class="text-sm font-bold text-navy-900">Presupuesto de Incertidumbre Detallado (GUM)</h4>
+              <p class="text-xs text-slate-600">Ordene por varianza, contribución porcentual, grados de libertad o coeficiente de sensibilidad.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <label for="gum-orden-criterio" class="text-xs font-semibold text-slate-700">Ordenar por:</label>
+              <select id="gum-orden-criterio" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                <option value="var_desc" selected>Varianza / % Contribución (mayor a menor)</option>
+                <option value="ci_desc">Coeficiente de sensibilidad |cᵢ| (mayor a menor)</option>
+                <option value="v_asc">Grados de libertad νᵢ (menor a mayor)</option>
+                <option value="orden_orig">Orden original de entrada</option>
+              </select>
+              <button type="button" id="btn-gum-copiar-pres" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 text-navy-900 border border-slate-300 cursor-pointer">
+                Copiar TXT
+              </button>
+              <button type="button" id="btn-gum-descargar-txt" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white cursor-pointer">
+                Exportar TXT
+              </button>
+              <button type="button" id="btn-gum-descargar-json" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-white cursor-pointer">
+                Exportar JSON
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-navy-900 font-semibold">
+                <tr>
+                  <th class="py-2 px-3 border-b border-slate-200">#</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Componente</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Tipo</th>
+                  <th class="py-2 px-3 border-b border-slate-200">u(x<sub>i</sub>)</th>
+                  <th class="py-2 px-3 border-b border-slate-200">c<sub>i</sub></th>
+                  <th class="py-2 px-3 border-b border-slate-200">ν<sub>i</sub></th>
+                  <th class="py-2 px-3 border-b border-slate-200">u<sub>i</sub>(y)</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Varianza u<sub>i</sub>²(y)</th>
+                  <th class="py-2 px-3 border-b border-slate-200">% Contrib.</th>
+                </tr>
+              </thead>
+              <tbody id="gum-presupuesto-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <tbody id="gum-presupuesto-resumen-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <pre id="gum-presupuesto-pre" class="hidden"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. INCERTIDUMBRE DEL ANÁLISIS                                         -->
+    <!-- ===================================================================== -->
+    <section id="panel-analisis" class="mode-panel hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+              ISO/IEC 17025:2017 | JCGM 100:2008 | JCGM 106:2012 | ISO 10012 | ISO 9001
+            </span>
+            <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+              Calculadora de Incertidumbre del Análisis Fisicoquímico y Químico
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Combina precisión intermedia / reproducibilidad (s<sub>R</sub> / √n), veracidad / recuperación, patrón o curva de calibración, preparación de muestra (masa/volumen/dilución) y otras fuentes Tipo B.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-ana-preset-hplc" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Analito en Matriz Sólida (mg/kg)
+            </button>
+            <button type="button" id="btn-ana-preset-vol" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Disolución / Curva (mg/L)
+            </button>
+            <button type="button" id="btn-ana-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
+              Limpiar Datos
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- 1. Resultado y sesgo -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">1. Mensurando, Sesgo y Cobertura</h3>
+            <div>
+              <label for="ana-mensurando" class="block text-xs font-semibold text-slate-700 mb-1">Analito y muestra</label>
+              <input type="text" id="ana-mensurando" value="Concentración de analito en muestra sólida" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ana-concentracion" class="block text-xs font-semibold text-slate-700 mb-1">Concentración (y)</label>
+                <input type="number" step="any" id="ana-concentracion" value="24.80" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-unidad" class="block text-xs font-semibold text-slate-700 mb-1">Unidad</label>
+                <input type="text" id="ana-unidad" value="mg/kg" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="ana-n-reps" class="block text-xs font-semibold text-slate-700 mb-1">Réplicas (n)</label>
+                <input type="number" step="1" min="1" id="ana-n-reps" value="1" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-sesgo-pct" class="block text-xs font-semibold text-slate-700 mb-1">Sesgo (%)</label>
+                <input type="number" step="any" id="ana-sesgo-pct" value="0.0" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-k-factor" class="block text-xs font-semibold text-slate-700 mb-1">Factor (k)</label>
+                <input type="number" step="any" min="0.1" id="ana-k-factor" value="2.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Precisión intermedia / reproducibilidad -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">2. Precisión Intermedia / Reproducibilidad (s<sub>R</sub>)</h3>
+            <div>
+              <label for="ana-prec-modo" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de dato</label>
+              <select id="ana-prec-modo" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+                <option value="rel_sd" selected>RSD / s_R relativa (%)</option>
+                <option value="abs_sd">Desviación típica s_R absoluta (en unidad de y)</option>
+              </select>
+            </div>
+            <div id="ana-prec-rel-wrap">
+              <label for="ana-rsd-pct" class="block text-xs font-semibold text-slate-700 mb-1">RSD / s<sub>R</sub> relativa (%)</label>
+              <input type="number" step="any" min="0" id="ana-rsd-pct" value="3.20" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div id="ana-prec-abs-wrap" class="hidden">
+              <label for="ana-sd-abs" class="block text-xs font-semibold text-slate-700 mb-1">Desviación típica s<sub>R</sub> absoluta</label>
+              <input type="number" step="any" min="0" id="ana-sd-abs" value="0.80" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <p class="text-xs text-slate-600">
+              Se propaga como u<sub>rel,prec</sub> = u<sub>rel,sR</sub> / √n para el promedio de n réplicas.
+            </p>
+          </div>
+
+          <!-- 3. Veracidad / recuperación y curva / patrón -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">3. Veracidad / Recuperación y Curva / Patrón</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ana-rec-media" class="block text-xs font-semibold text-slate-700 mb-1">Recuperación (%)</label>
+                <input type="number" step="any" min="0.01" id="ana-rec-media" value="98.5" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-rec-u-pct" class="block text-xs font-semibold text-slate-700 mb-1">u(rec) (%)</label>
+                <input type="number" step="any" min="0" id="ana-rec-u-pct" value="2.1" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <div>
+              <label for="ana-curva-u-pct" class="block text-xs font-semibold text-slate-700 mb-1">u<sub>rel</sub> patrón / curva de calibración (%)</label>
+              <input type="number" step="any" min="0" id="ana-curva-u-pct" value="1.5" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+          </div>
+
+          <!-- 4. Masa / balanza -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">4. Preparación: Masa en Balanza</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ana-masa-g" class="block text-xs font-semibold text-slate-700 mb-1">Masa m (g)</label>
+                <input type="number" step="any" min="0.0001" id="ana-masa-g" value="5.000" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-balanza-u-g" class="block text-xs font-semibold text-slate-700 mb-1">u<sub>balanza</sub> lectura (g)</label>
+                <input type="number" step="any" min="0" id="ana-balanza-u-g" value="0.0002" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <p class="text-xs text-slate-600">
+              Incluye doble lectura (tara y muestra): u(m) = √2 · u<sub>balanza</sub>.
+            </p>
+          </div>
+
+          <!-- 5. Volumen / dilución -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">5. Preparación: Volumen / Dilución</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="ana-vol-ml" class="block text-xs font-semibold text-slate-700 mb-1">Volumen (mL)</label>
+                <input type="number" step="any" min="0.0001" id="ana-vol-ml" value="50.0" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-vol-tol-ml" class="block text-xs font-semibold text-slate-700 mb-1">Lím. tol. (mL)</label>
+                <input type="number" step="any" min="0" id="ana-vol-tol-ml" value="0.05" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-vol-dist" class="block text-xs font-semibold text-slate-700 mb-1">Distribución</label>
+                <select id="ana-vol-dist" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm bg-white">
+                  <option value="rectangular" selected>Rect. (√3)</option>
+                  <option value="triangular">Triang. (√6)</option>
+                  <option value="normal">Norm. (2)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="ana-dil-u-pct" class="block text-xs font-semibold text-slate-700 mb-1">u<sub>rel</sub> adicional de diluciones / pipetas (%)</label>
+              <input type="number" step="any" min="0" id="ana-dil-u-pct" value="0.4" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+          </div>
+
+          <!-- 6. Otras fuentes Tipo B y criterio de conformidad -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">6. Otras Fuentes Tipo B y Conformidad</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ana-extra-pct" class="block text-xs font-semibold text-slate-700 mb-1">u<sub>rel</sub> matriz / blanco (%)</label>
+                <input type="number" step="any" min="0" id="ana-extra-pct" value="0.8" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="ana-lim-max" class="block text-xs font-semibold text-slate-700 mb-1">Límite máx. especif.</label>
+                <input type="number" step="any" id="ana-lim-max" value="40.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <div>
+              <label for="ana-extra-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción de fuente adicional</label>
+              <input type="text" id="ana-extra-desc" value="Efecto de matriz y blanco de reactivos" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico SVG de conformidad Análisis -->
+        <div class="bg-white rounded-lg border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold text-slate-600 mb-1">Gráfico de conformidad frente a límite máximo: intervalo y ± U</div>
+          <svg id="ana-conf-svg" viewBox="0 0 600 85" class="w-full h-auto"></svg>
+        </div>
+
+        <div id="ana-resultados" class="space-y-4"></div>
+
+        <div id="ana-presupuesto-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+            <h4 class="text-sm font-bold text-navy-900">Presupuesto de Incertidumbre del Análisis</h4>
+            <div class="flex flex-wrap gap-2 no-print">
+              <button type="button" id="btn-ana-copiar-pres" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 text-navy-900 border border-slate-300 cursor-pointer">
+                Copiar TXT
+              </button>
+              <button type="button" id="btn-ana-descargar-txt" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white cursor-pointer">
+                Exportar TXT
+              </button>
+              <button type="button" id="btn-ana-descargar-json" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-white cursor-pointer">
+                Exportar JSON
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-navy-900 font-semibold">
+                <tr>
+                  <th class="py-2 px-3 border-b border-slate-200">#</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Componente analítica</th>
+                  <th class="py-2 px-3 border-b border-slate-200">u<sub>rel</sub> (%)</th>
+                  <th class="py-2 px-3 border-b border-slate-200">u<sub>i</sub> absoluta</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Varianza rel.</th>
+                  <th class="py-2 px-3 border-b border-slate-200">% Contrib.</th>
+                </tr>
+              </thead>
+              <tbody id="ana-presupuesto-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <tbody id="ana-presupuesto-resumen-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <pre id="ana-presupuesto-pre" class="hidden"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. MICROBIOLOGÍA (TOP-DOWN ISO 19036:2019)                            -->
+    <!-- ===================================================================== -->
+    <section id="panel-micro" class="mode-panel hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+              ISO 19036:2019 | Enfoque Top-Down en Escala Logarítmica (base 10)
+            </span>
+            <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+              Calculadora Top-Down en Métodos Microbiológicos Cuantitativos
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Calcula la incertidumbre en escala log<sub>10</sub> a partir de reproducibilidad intralaboratorio s<sub>R</sub>, sesgo de laboratorio s<sub>b</sub>, incertidumbre de la media de n réplicas, u<sub>c</sub>, U = k · u<sub>c</sub>, límite superior (y + U) y conformidad.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-micro-preset-placa" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Recuento en Placa (log<sub>10</sub> ufc/g)
+            </button>
+            <button type="button" id="btn-micro-preset-sesgo" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Preset: Con Sesgo s<sub>b</sub> y Criterio
+            </button>
+            <button type="button" id="btn-micro-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
+              Limpiar Datos
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 1. Resultado y criterio -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">1. Resultado Microbiológico, Réplicas y Criterio</h3>
+            <div>
+              <label for="micro-ensayo" class="block text-xs font-semibold text-slate-700 mb-1">Microorganismo / matriz</label>
+              <input type="text" id="micro-ensayo" value="Recuento de Enterobacteriaceae en alimento" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="micro-y-log" class="block text-xs font-semibold text-slate-700 mb-1">Resultado (log<sub>10</sub>)</label>
+                <input type="number" step="any" id="micro-y-log" value="4.20" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="micro-unidad" class="block text-xs font-semibold text-slate-700 mb-1">Unidad log<sub>10</sub></label>
+                <select id="micro-unidad" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm bg-white">
+                  <option value="log10 ufc/g" selected>log₁₀ ufc/g</option>
+                  <option value="log10 ufc/mL">log₁₀ ufc/mL</option>
+                  <option value="log10 NMP/g">log₁₀ NMP/g</option>
+                  <option value="log10 NMP/mL">log₁₀ NMP/mL</option>
+                </select>
+              </div>
+              <div>
+                <label for="micro-n-reps" class="block text-xs font-semibold text-slate-700 mb-1">Réplicas (n)</label>
+                <input type="number" step="1" min="1" id="micro-n-reps" value="1" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="micro-k-factor" class="block text-xs font-semibold text-slate-700 mb-1">Factor cobertura (k)</label>
+                <input type="number" step="any" min="0.5" id="micro-k-factor" value="2.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="micro-criterio-max" class="block text-xs font-semibold text-slate-700 mb-1">Criterio máx. (log<sub>10</sub>)</label>
+                <input type="number" step="any" id="micro-criterio-max" value="5.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Reproducibilidad intralaboratorio s_R y sesgo s_b -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">2. Reproducibilidad Intralaboratorio (s<sub>R</sub>) y Sesgo (s<sub>b</sub>)</h3>
+            <div>
+              <label for="micro-sr-modo" class="block text-xs font-semibold text-slate-700 mb-1">Origen de s<sub>R</sub></label>
+              <select id="micro-sr-modo" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+                <option value="directo" selected>s_R conocida en escala log₁₀</option>
+                <option value="duplicados">A partir de pares duplicados (s_R = RMS_diff / √2)</option>
+              </select>
+            </div>
+            <div id="micro-sr-dir-wrap">
+              <label for="micro-sR" class="block text-xs font-semibold text-slate-700 mb-1">s<sub>R</sub> reproducibilidad intralaboratorio (log<sub>10</sub>)</label>
+              <input type="number" step="any" min="0" id="micro-sR" value="0.18" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div id="micro-sr-dup-wrap" class="hidden">
+              <label for="micro-rms-diff" class="block text-xs font-semibold text-slate-700 mb-1">RMS de diferencias entre duplicados (log<sub>10</sub>)</label>
+              <input type="number" step="any" min="0" id="micro-rms-diff" value="0.25" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="micro-sb" class="block text-xs font-semibold text-slate-700 mb-1">Sesgo de laboratorio s<sub>b</sub> (log<sub>10</sub>)</label>
+                <input type="number" step="any" min="0" id="micro-sb" value="0.04" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="micro-umat" class="block text-xs font-semibold text-slate-700 mb-1">Matriz / adicional u<sub>mat</sub> (log<sub>10</sub>)</label>
+                <input type="number" step="any" min="0" id="micro-umat" value="0.03" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico SVG de conformidad Microbiología -->
+        <div class="bg-white rounded-lg border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold text-slate-600 mb-1">Gráfico de conformidad microbiológica (escala log<sub>10</sub>): intervalo y ± U frente al criterio máximo</div>
+          <svg id="micro-conf-svg" viewBox="0 0 600 85" class="w-full h-auto"></svg>
+        </div>
+
+        <div id="micro-resultados" class="space-y-4"></div>
+
+        <div id="micro-presupuesto-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+            <h4 class="text-sm font-bold text-navy-900">Presupuesto Top-Down Microbiológico (ISO 19036:2019)</h4>
+            <div class="flex flex-wrap gap-2 no-print">
+              <button type="button" id="btn-micro-copiar-pres" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 text-navy-900 border border-slate-300 cursor-pointer">
+                Copiar TXT
+              </button>
+              <button type="button" id="btn-micro-descargar-txt" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-tealmetro-600 hover:bg-tealmetro-700 text-white cursor-pointer">
+                Exportar TXT
+              </button>
+              <button type="button" id="btn-micro-descargar-json" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-navy-900 hover:bg-navy-800 text-white cursor-pointer">
+                Exportar JSON
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-navy-900 font-semibold">
+                <tr>
+                  <th class="py-2 px-3 border-b border-slate-200">#</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Componente (escala log<sub>10</sub>)</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Valor u<sub>i</sub></th>
+                  <th class="py-2 px-3 border-b border-slate-200">Varianza u<sub>i</sub>²</th>
+                  <th class="py-2 px-3 border-b border-slate-200">% Contrib.</th>
+                </tr>
+              </thead>
+              <tbody id="micro-presupuesto-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <tbody id="micro-presupuesto-resumen-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <pre id="micro-presupuesto-pre" class="hidden"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. PROCEDIMIENTO PR005-CEP-I&D                                        -->
+    <!-- ===================================================================== -->
+    <section id="panel-pr005" class="mode-panel hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+              Código: PR005-CEP-I&amp;D | Versión: 1 | Vigencia: 10/11/2026 | Trazabilidad Metrológica
+            </span>
+            <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+              Procedimiento PR005-CEP-I&amp;D: Estimación de la Incertidumbre
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              EMP del sistema EMP<sub>S</sub> = √(Σ EMP<sub>i</sub>²), Ejemplo 1 de temperatura promedio por 10 repeticiones y rango, Ejemplo 2 de varianza combinada histórica S<sub>p</sub>, redondeo a 2 cifras significativas, regla T/3, límite de aceptación LA y EPP.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-pr005-preset-ej1" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Ejemplo 1: Temperatura (10 rep. / rango)
+            </button>
+            <button type="button" id="btn-pr005-preset-ej2" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 transition cursor-pointer">
+              Ejemplo 2: Varianza Combinada S<sub>p</sub>
+            </button>
+            <button type="button" id="btn-pr005-limpiar" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
+              Limpiar Datos
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- EMP del sistema, redondeo, regla T/3 y LA -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+            <h3 class="text-sm font-bold text-navy-900">EMP del Sistema (Ec. 1), Redondeo (Sec. 9), Regla T/3 y LA (Ec. 16)</h3>
+            <div>
+              <label for="pr005-emp-lista" class="block text-xs font-semibold text-slate-700 mb-1">
+                EMP de elementos del sistema (separados por coma)
+              </label>
+              <input type="text" id="pr005-emp-lista" value="0.05, 0.03, 0.02" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="pr005-y-raw" class="block text-xs font-semibold text-slate-700 mb-1">Estimación y</label>
+                <input type="number" step="any" id="pr005-y-raw" value="155.0842" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="pr005-u-raw" class="block text-xs font-semibold text-slate-700 mb-1">Incertidumbre U(y)</label>
+                <input type="number" step="any" min="0" id="pr005-u-raw" value="0.1927" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="pr005-tol-proc" class="block text-xs font-semibold text-slate-700 mb-1">Tolerancia T</label>
+                <input type="number" step="any" min="0" id="pr005-tol-proc" value="2.00" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="pr005-u-adicional" class="block text-xs font-semibold text-slate-700 mb-1">Componente adicional u<sub>adicional</sub></label>
+                <input type="number" step="any" min="0" id="pr005-u-adicional" value="0.025" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+              <div>
+                <label for="pr005-unidad" class="block text-xs font-semibold text-slate-700 mb-1">Unidad</label>
+                <input type="text" id="pr005-unidad" value="°C" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-navy-900 cursor-pointer">
+              <input type="checkbox" id="pr005-corr-max" class="rounded border-slate-300 text-tealmetro-600">
+              Correlación máxima PR005 (Ec. 14: suma lineal u<sub>raw</sub> + u<sub>adicional</sub>)
+            </label>
+            <div id="pr005-res-sistema" class="rounded-lg bg-white border border-slate-200 p-3.5 text-xs sm:text-sm space-y-1.5"></div>
+          </div>
+
+          <!-- Ejemplo 1 (10 repeticiones / rango) y Ejemplo 2 (varianza combinada S_p) -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+            <h3 class="text-sm font-bold text-navy-900">Ejemplo 1 (10 Repeticiones / Rango) y Ejemplo 2 (Varianza Combinada S<sub>p</sub>)</h3>
+            <div>
+              <label for="pr005-serie-obs" class="block text-xs font-semibold text-slate-700 mb-1">
+                Observaciones repetidas (separadas por coma)
+              </label>
+              <input type="text" id="pr005-serie-obs" value="155.3, 155.1, 154.8, 155.6, 155.3, 155.2, 154.5, 154.9, 155.1, 155.0" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div>
+              <label for="pr005-sp-series" class="block text-xs font-semibold text-slate-700 mb-1">
+                Series históricas S<sub>p</sub> (formato s<sub>i</sub>:n<sub>i</sub> separadas por coma)
+              </label>
+              <input type="text" id="pr005-sp-series" value="0.072:45, 0.075:50, 0.219:50, 0.127:46, 0.032:43, 0.127:50, 0.133:43, 0.064:42" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div>
+              <label for="pr005-n-actual" class="block text-xs font-semibold text-slate-700 mb-1">
+                Muestra actual n para u<sub>A</sub> = S<sub>p</sub> / √n
+              </label>
+              <input type="number" step="1" min="1" id="pr005-n-actual" value="50" class="num-mono w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            </div>
+            <div id="pr005-res-estadistica" class="rounded-lg bg-white border border-slate-200 p-3.5 text-xs sm:text-sm space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Seguridad, Inocuidad, Orden y Limpieza (Sección II PR005-CEP-I&D) -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <h3 class="text-sm font-bold text-navy-900">
+            Seguridad, Inocuidad, Orden y Limpieza (PR005-CEP-I&amp;D)
+          </h3>
+          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-100 text-navy-900 font-semibold">
+                <tr>
+                  <th class="py-2 px-3 border-b border-slate-200">Riesgo</th>
+                  <th class="py-2 px-3 border-b border-slate-200">Medida de seguridad</th>
+                  <th class="py-2 px-3 border-b border-slate-200">EPP</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="py-2 px-3 font-medium text-navy-900">Quemadura por químicos / agentes y/o térmicos</td>
+                  <td class="py-2 px-3 text-slate-700">Maneje apropiadamente y use equipos de protección personal requeridos para el ensayo.</td>
+                  <td class="py-2 px-3 text-slate-700">Guantes térmicos, lentes de seguridad, bata de organización y zapato cerrado.</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-medium text-navy-900">Cortadura y control operacional</td>
+                  <td class="py-2 px-3 text-slate-700">Verifique vigencia del documento en el portal y mantenga orden y limpieza en el área de trabajo.</td>
+                  <td class="py-2 px-3 text-slate-700">EPP correspondiente al ensayo o calibración ejecutada.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 6. NORMAS Y GLOSARIO                                                  -->
+    <!-- ===================================================================== -->
+    <section id="panel-normas" class="mode-panel hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 print-card space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-md bg-tealmetro-50 text-tealmetro-700 border border-teal-200">
+            Marco Normativo y Vocabulario
+          </span>
+          <h2 class="text-xl font-bold text-navy-900 mt-1.5">
+            Referencia Normativa y Glosario VIM / GUM
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Normas de referencia integradas y definiciones clave de metrología, incertidumbre y gestión de calidad.
+          </p>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-100 text-navy-900 font-semibold">
+              <tr>
+                <th class="py-2.5 px-3.5 border-b border-slate-200">Norma / Documento</th>
+                <th class="py-2.5 px-3.5 border-b border-slate-200">Aplicación</th>
+              </tr>
+            </thead>
+            <tbody id="normas-tabla-body" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h3 class="text-base font-bold text-navy-900">Glosario de Términos Clave</h3>
+            <input type="text" id="glosario-filtro" placeholder="Filtrar término o definición..." class="w-full sm:w-72 rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+          </div>
+          <div id="glosario-lista" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <span>
+        Calculadora y Guía de Incertidumbre Metrológica y del Análisis | JCGM 100:2008, JCGM 200:2012, ISO/IEC 17025:2017, ISO 19036:2019 y PR005-CEP-I&amp;D.
+      </span>
+      <span>
+        Verifique siempre la vigencia de procedimientos y criterios de conformidad aplicables.
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'metro_incertidumbre_v2_state';
+      var SQRT3 = Math.sqrt(3);
+      var SQRT6 = Math.sqrt(6);
+
+      // ---------------------------------------------------------------------
+      // FUNCIONES AUXILIARES DE FORMATO, REDONDEO Y FACTOR t / k
+      // ---------------------------------------------------------------------
+      function fmtNum(val, decimals) {
+        if (!Number.isFinite(val)) return 'N/A';
+        var dec = decimals !== undefined ? decimals : 4;
+        var absVal = Math.abs(val);
+        if (absVal > 0 && (absVal < 1e-4 || absVal >= 1e7)) {
+          return val.toExponential(Math.max(2, Math.min(6, dec)));
+        }
+        return Number(val.toFixed(dec)).toString();
+      }
+
+      function roundToSigFigs(val, sigFigs) {
+        if (!Number.isFinite(val) || val === 0) return 0;
+        var sf = Math.max(1, sigFigs || 2);
+        var exp = Math.floor(Math.log10(Math.abs(val)));
+        var factor = Math.pow(10, sf - 1 - exp);
+        return Math.round(val * factor) / factor;
+      }
+
+      function getDecimalPlacesOfRounded(val, sigFigs) {
+        if (!Number.isFinite(val) || val === 0) return 2;
+        var sf = Math.max(1, sigFigs || 2);
+        var exp = Math.floor(Math.log10(Math.abs(val)));
+        var places = sf - 1 - exp;
+        return Math.max(0, Math.min(8, places));
+      }
+
+      function parseNumCSV(str) {
+        if (!str) return [];
+        return String(str)
+          .split(/[\s,;]+/)
+          .map(function (t) { return Number(t.trim().replace(',', '.')); })
+          .filter(function (v) { return Number.isFinite(v); });
+      }
+
+      function parseSpCSV(str) {
+        if (!str) return [];
+        return String(str)
+          .split(/[\s,;]+/)
+          .map(function (tok) {
+            var p = tok.trim().split(':');
+            if (p.length !== 2) return null;
+            var s = Number(p[0].replace(',', '.'));
+            var n = Number(p[1].replace(',', '.'));
+            if (!Number.isFinite(s) || !Number.isFinite(n) || n <= 1) return null;
+            return { s: s, n: n, v: n - 1 };
+          })
+          .filter(function (item) { return item !== null; });
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Aproximación continua de cuantil bilateral t de Student (Acklam + Cornish-Fisher)
+      function tStudentQuantile(confLevel, v) {
+        var pTwoTailed = Math.min(0.9999, Math.max(0.5, Number(confLevel) || 0.95));
+        var alpha = 1 - pTwoTailed;
+        var oneTailProb = 1 - alpha / 2;
+
+        function normInv(p) {
+          var a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+          var b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+          var c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+          var d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+          var plow = 0.02425;
+          var phigh = 1 - plow;
+          var q, r;
+          if (p < plow) {
+            q = Math.sqrt(-2 * Math.log(p));
+            return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+              ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+          }
+          if (p > phigh) {
+            q = Math.sqrt(-2 * Math.log(1 - p));
+            return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+              ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+          }
+          q = p - 0.5;
+          r = q * q;
+          return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+            (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+        }
+
+        var z = normInv(oneTailProb);
+        if (!Number.isFinite(v) || v >= 1e6) return z;
+        var df = Math.max(1, v);
+        var g1 = (z * z * z + z) / (4 * df);
+        var g2 = (5 * Math.pow(z, 5) + 16 * z * z * z + 3 * z) / (96 * df * df);
+        var g3 = (3 * Math.pow(z, 7) + 19 * Math.pow(z, 5) + 17 * z * z * z - 15 * z) / (384 * Math.pow(df, 3));
+        return z + g1 + g2 + g3;
+      }
+
+      // ---------------------------------------------------------------------
+      // EVALUADOR MATEMÁTICO SEGURO (SHUNTING-YARD / RPN)
+      // ---------------------------------------------------------------------
+      function evaluateSafeMath(expr, varsMap) {
+        if (!expr || typeof expr !== 'string') throw new Error('Expresión matemática vacía.');
+        var tokens = [];
+        var i = 0;
+        var src = expr.trim();
+
+        while (i < src.length) {
+          var ch = src[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if (/[0-9.]/.test(ch)) {
+            var numStr = '';
+            var dotCount = 0;
+            while (i < src.length && /[0-9.]/.test(src[i])) {
+              if (src[i] === '.') {
+                dotCount++;
+                if (dotCount > 1) throw new Error('Número mal formado en la fórmula.');
+              }
+              numStr += src[i];
+              i++;
+            }
+            var numVal = Number(numStr);
+            if (!Number.isFinite(numVal)) throw new Error('Constante numérica inválida.');
+            tokens.push({ type: 'num', value: numVal });
+            continue;
+          }
+          if (/[a-zA-Z_]/.test(ch)) {
+            var ident = '';
+            while (i < src.length && /[a-zA-Z0-9_]/.test(src[i])) {
+              ident += src[i];
+              i++;
+            }
+            var low = ident.toLowerCase();
+            if (low === 'pi') tokens.push({ type: 'num', value: Math.PI });
+            else if (low === 'e') tokens.push({ type: 'num', value: Math.E });
+            else if (['sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'ln', 'abs'].indexOf(low) !== -1) {
+              tokens.push({ type: 'func', name: low });
+            } else if (varsMap && Object.prototype.hasOwnProperty.call(varsMap, low)) {
+              tokens.push({ type: 'num', value: Number(varsMap[low]) });
+            } else {
+              throw new Error('Identificador no permitido o desconocido: ' + ident);
+            }
+            continue;
+          }
+          if ('+-*/^()'.indexOf(ch) !== -1) {
+            tokens.push({ type: 'op', value: ch });
+            i++;
+            continue;
+          }
+          throw new Error('Carácter no permitido en la fórmula: ' + ch);
+        }
+
+        var output = [];
+        var ops = [];
+        var prevType = 'start';
+        var prec = { 'u-': 4, 'u+': 4, '^': 3, '*': 2, '/': 2, '+': 1, '-': 1 };
+        var rightAssoc = { '^': true, 'u-': true, 'u+': true };
+
+        for (var tIdx = 0; tIdx < tokens.length; tIdx++) {
+          var tok = tokens[tIdx];
+          if (tok.type === 'num') {
+            output.push(tok);
+            prevType = 'num';
+          } else if (tok.type === 'func') {
+            ops.push(tok);
+            prevType = 'func';
+          } else if (tok.type === 'op') {
+            if (tok.value === '(') {
+              ops.push(tok);
+              prevType = 'lparen';
+            } else if (tok.value === ')') {
+              while (ops.length > 0 && ops[ops.length - 1].value !== '(') output.push(ops.pop());
+              if (ops.length === 0 || ops[ops.length - 1].value !== '(') throw new Error('Paréntesis desbalanceados.');
+              ops.pop();
+              if (ops.length > 0 && ops[ops.length - 1].type === 'func') output.push(ops.pop());
+              prevType = 'rparen';
+            } else {
+              var opSymbol = tok.value;
+              if ((opSymbol === '-' || opSymbol === '+') && (prevType === 'start' || prevType === 'op' || prevType === 'lparen' || prevType === 'func')) {
+                opSymbol = opSymbol === '-' ? 'u-' : 'u+';
+              }
+              while (ops.length > 0) {
+                var top = ops[ops.length - 1];
+                if (top.value === '(') break;
+                if (top.type === 'func') { output.push(ops.pop()); continue; }
+                var pTop = prec[top.value] || 0;
+                var pCur = prec[opSymbol] || 0;
+                if ((!rightAssoc[opSymbol] && pTop >= pCur) || (rightAssoc[opSymbol] && pTop > pCur)) {
+                  output.push(ops.pop());
+                } else break;
+              }
+              ops.push({ type: 'op', value: opSymbol });
+              prevType = 'op';
+            }
+          }
+        }
+        while (ops.length > 0) {
+          var rem = ops.pop();
+          if (rem.value === '(' || rem.value === ')') throw new Error('Paréntesis desbalanceados.');
+          output.push(rem);
+        }
+
+        var stack = [];
+        for (var rIdx = 0; rIdx < output.length; rIdx++) {
+          var item = output[rIdx];
+          if (item.type === 'num') stack.push(item.value);
+          else if (item.type === 'op') {
+            if (item.value === 'u-') stack.push(-stack.pop());
+            else if (item.value === 'u+') stack.push(+stack.pop());
+            else {
+              var b = stack.pop();
+              var a = stack.pop();
+              if (item.value === '+') stack.push(a + b);
+              else if (item.value === '-') stack.push(a - b);
+              else if (item.value === '*') stack.push(a * b);
+              else if (item.value === '/') {
+                if (b === 0) throw new Error('División por cero en la fórmula.');
+                stack.push(a / b);
+              } else if (item.value === '^') stack.push(Math.pow(a, b));
+            }
+          } else if (item.type === 'func') {
+            var arg = stack.pop();
+            if (item.name === 'sqrt') {
+              if (arg < 0) throw new Error('Raíz cuadrada de número negativo.');
+              stack.push(Math.sqrt(arg));
+            } else if (item.name === 'sin') stack.push(Math.sin(arg));
+            else if (item.name === 'cos') stack.push(Math.cos(arg));
+            else if (item.name === 'tan') stack.push(Math.tan(arg));
+            else if (item.name === 'exp') stack.push(Math.exp(arg));
+            else if (item.name === 'log' || item.name === 'ln') {
+              if (arg <= 0) throw new Error('Logaritmo de valor no positivo.');
+              stack.push(Math.log(arg));
+            } else if (item.name === 'abs') stack.push(Math.abs(arg));
+          }
+        }
+        if (stack.length !== 1 || !Number.isFinite(stack[0])) throw new Error('Resultado de fórmula no finito o inválido.');
+        return stack[0];
+      }
+
+      // ---------------------------------------------------------------------
+      // DATOS DE GUÍAS (NUMERACIÓN CORREGIDA Y COMPLETA), NORMAS Y GLOSARIO
+      // ---------------------------------------------------------------------
+      var GUIAS_DATA = {
+        medicion: [
+          {
+            paso: 'Paso 1: Definir el mensurando y el modelo matemático (GUM 4.1)',
+            detalle: 'Especifique claramente la magnitud que se desea medir (Y) y la relación funcional Y = f(X₁, X₂, …, Xₙ) con todas las magnitudes de entrada e influencias relevantes.',
+            formula: 'Y = f(X₁, X₂, …, Xₙ)'
+          },
+          {
+            paso: 'Paso 2: Identificar las fuentes de incertidumbre',
+            detalle: 'Analice el proceso considerando equipos (certificados, resolución, deriva, histéresis), patrones, repetibilidad, condiciones ambientales, operador y método, evitando el doble conteo (GUM 4.3.10).',
+            formula: '5M: Equipo · Material · Método · Mano de obra · Medio ambiente'
+          },
+          {
+            paso: 'Paso 3: Cuantificar las componentes Tipo A y Tipo B (GUM 4.2–4.3)',
+            detalle: 'Evalúe componentes estadísticas (Tipo A) mediante series de observaciones repetidas (s/√n) o desviación agrupada (Sₚ/√n), y componentes no estadísticas (Tipo B) asignando la distribución adecuada (rectangular, triangular, trapezoidal, normal o arcoseno).',
+            formula: 'Tipo A: u = s / √n   |   Tipo B: u = a / √3  (rect.),  a / √6  (triang.),  U / k  (normal)'
+          },
+          {
+            paso: 'Paso 4: Propagación de la incertidumbre y grados efectivos (GUM 5 y Anexo G)',
+            detalle: 'Calcule los coeficientes de sensibilidad cᵢ = ∂f/∂xᵢ, obtenga la incertidumbre típica combinada u_c(y) sumando varianzas ponderadas (y covarianzas si existen correlaciones) y determine ν_eff mediante la fórmula de Welch-Satterthwaite.',
+            formula: 'u_c²(y) = Σ [cᵢ · u(xᵢ)]² + 2 Σ cᵢcⱼ·u(xᵢ)·u(xⱼ)·rᵢⱼ   |   ν_eff = u_c⁴ / Σ (uᵢ⁴ / νᵢ)'
+          },
+          {
+            paso: 'Paso 5: Incertidumbre expandida, redondeo y conformidad (PR005 / JCGM 106)',
+            detalle: 'Multiplique u_c(y) por el factor de cobertura k para obtener U = k·u_c(y). Redondee U a dos cifras significativas y y a la misma posición decimal. Para conformidad, evalúe el límite de aceptación LA = √(T² − U²) y la capacidad Cₘ / Cₘₖ (ISO 22514-7).',
+            formula: 'U = k · u_c(y)   |   EMP_S = √(Σ EMPᵢ²)   |   LA = √(T² − U²)   |   Cₘ = T / (6σₚ)'
+          }
+        ],
+        analisis: [
+          {
+            paso: 'Paso 1: Definir el mensurando analítico y el modelo de cálculo (ISO/IEC 17025:2017)',
+            detalle: 'Especifique analito, matriz, unidad SI o de concentración y la ecuación del método (masa, volumen, dilución, señal, recuperación y blanco).',
+            formula: 'y = (C_ext · V · f_dil / m) · (1 / R_rec) − C_blanco'
+          },
+          {
+            paso: 'Paso 2: Evaluar precisión intermedia / reproducibilidad intralaboratorio',
+            detalle: 'Obtenga s_R o RSD a partir de estudios de validación, duplicados o cartas de control; para el promedio de n réplicas, u_rel,prec = u_rel,sR / √n.',
+            formula: 'u_rel,prec = (RSD / 100) / √n'
+          },
+          {
+            paso: 'Paso 3: Cuantificar veracidad / recuperación y curva / patrón',
+            detalle: 'Combine la incertidumbre de recuperación media u(R_rec)/R_rec con la incertidumbre del material de referencia certificado (MRC) o curva de calibración.',
+            formula: 'u_rel,rec = u(rec) / rec   |   u_rel,curva = u(C_cal) / C_cal'
+          },
+          {
+            paso: 'Paso 4: Incorporar pesada en balanza, volumen y efectos de matriz',
+            detalle: 'Calcule las incertidumbres típicas de masa (considerando tara y muestra: √2·u_balanza), volumen de matraces o pipetas según su distribución, diluciones adicionales y efecto matriz o blanco.',
+            formula: 'u_rel,masa = (√2 · u_balanza) / m   |   u_rel,vol = u(V) / V'
+          },
+          {
+            paso: 'Paso 5: Combinar, expandir y evaluar conformidad',
+            detalle: 'Sume en cuadratura las incertidumbres relativas, obtenga u_c = |y|·u_c,rel, expanda con k (U = k·u_c) y compare el intervalo [y − U, y + U] frente al límite máximo especificado.',
+            formula: 'u_c,rel = √(Σ u_rel,i²)   |   u_c = |y| · u_c,rel   |   U = k · u_c'
+          }
+        ],
+        microbiologia: [
+          {
+            paso: 'Paso 1: Expresar el resultado en escala logarítmica base 10 (ISO 19036:2019)',
+            detalle: 'Convierta los recuentos (ufc/g, ufc/mL o NMP) a log₁₀ para trabajar en una escala donde la dispersión es más uniforme y aproximadamente normal.',
+            formula: 'y = log₁₀(N)'
+          },
+          {
+            paso: 'Paso 2: Determinar reproducibilidad intralaboratorio s_R',
+            detalle: 'Obtenga s_R en unidades log₁₀ a partir de datos históricos de reproducibilidad intralaboratorio o pares duplicados (s_R = RMS_diff / √2).',
+            formula: 's_R = RMS_diff / √2   |   u_rep = s_R / √n'
+          },
+          {
+            paso: 'Paso 3: Incorporar sesgo de laboratorio s_b y efecto matriz u_mat',
+            detalle: 'Si el laboratorio cuenta con estimación del sesgo intralaboratorio s_b o variabilidad de matriz u_mat (homogeneidad/distribución), inclúyalos en escala log₁₀.',
+            formula: 'u_c = √(u_rep² + s_b² + u_mat²)'
+          },
+          {
+            paso: 'Paso 4: Calcular incertidumbre expandida U y evaluar el criterio',
+            detalle: 'Multiplique u_c por el factor de cobertura k (usualmente k = 2 para ~95% de confianza) y verifique el límite superior (y + U) frente al criterio microbiológico máximo.',
+            formula: 'U = k · u_c   |   Límite superior = y + U ≤ Criterio máx.'
+          }
+        ]
+      };
+
+      var NORMAS_DATA = [
+        { norma: 'JCGM 200:2012 (VIM)', uso: 'Vocabulario Internacional de Metrología: mensurando, magnitud, exactitud, repetibilidad, reproducibilidad, error de medida, corrección e incertidumbre.' },
+        { norma: 'JCGM 100:2008 (GUM)', uso: 'Evaluación Tipo A y Tipo B, ley de propagación, coeficientes de sensibilidad, Welch-Satterthwaite (ν_eff) e incertidumbre expandida U = k·u_c.' },
+        { norma: 'JCGM 106:2012', uso: 'Papel de la incertidumbre de medida en la evaluación de la conformidad: zonas de aceptación/rechazo, bandas de guarda y riesgos.' },
+        { norma: 'M3003:2012', uso: 'Expresión de la incertidumbre y confianza en medición: presupuestos de incertidumbre, redondeo y factores de cobertura.' },
+        { norma: 'ISO 22514-7:2012', uso: 'Capacidad de procesos de medición frente a la tolerancia especificada (Cₘ / Cₘₖ).' },
+        { norma: 'ISO/IEC 17025:2017', uso: 'Competencia de laboratorios de ensayo y calibración: incertidumbre, trazabilidad y reglas de decisión.' },
+        { norma: 'ISO 10012', uso: 'Sistemas de gestión de las mediciones: confirmación metrológica y control de procesos.' },
+        { norma: 'ISO 9001', uso: 'Sistemas de gestión de la calidad: trazabilidad de las mediciones y confiabilidad de los resultados.' },
+        { norma: 'Sistema Internacional (SI)', uso: 'Unidades base y derivadas coherentes para asegurar trazabilidad y comparabilidad internacional.' },
+        { norma: 'ISO 19036:2019', uso: 'Incertidumbre de medición en métodos microbiológicos cuantitativos mediante enfoque top-down en escala log₁₀.' },
+        { norma: 'PR005-CEP-I&D (v1, 10/11/2026)', uso: 'Procedimiento de Estimación de la Incertidumbre: EMP_S, evaluaciones Tipo A/B, correlación máxima, redondeo 2 c.s., regla T/3, LA y EPP.' }
+      ];
+
+      var GLOSARIO_DATA = [
+        { termino: 'Mensurando (VIM 2.3 / GUM B.2.9)', definicion: 'Magnitud particular sometida a medición, definida junto con las condiciones de referencia pertinentes.' },
+        { termino: 'Incertidumbre de medida (VIM 2.26)', definicion: 'Parámetro no negativo que caracteriza la dispersión de los valores atribuidos a un mensurando, a partir de la información utilizada.' },
+        { termino: 'Evaluación Tipo A (GUM 2.3.2)', definicion: 'Evaluación de una componente de incertidumbre mediante el análisis estadístico de una serie de observaciones.' },
+        { termino: 'Evaluación Tipo B (GUM 2.3.3)', definicion: 'Evaluación de una componente de incertidumbre por medios distintos al análisis estadístico de series de observaciones.' },
+        { termino: 'Incertidumbre típica combinada u_c (GUM 2.3.4)', definicion: 'Incertidumbre típica obtenida al combinar las incertidumbres típicas individuales mediante la ley de propagación.' },
+        { termino: 'Incertidumbre expandida U (GUM 2.3.5)', definicion: 'Producto de la incertidumbre típica combinada u_c por un factor de cobertura k (U = k·u_c).' },
+        { termino: 'Factor de cobertura k (GUM 2.3.6)', definicion: 'Número multiplicador aplicado a u_c para obtener la incertidumbre expandida U.' },
+        { termino: 'Límite de aceptación LA (PR005 Ec. 16)', definicion: 'Límite ajustado por incertidumbre dentro de la tolerancia T: LA = √(T² − U²).' }
+      ];
+
+      // ---------------------------------------------------------------------
+      // AYUDA VISUAL DE DISTRIBUCIONES TIPO B (SVG)
+      // ---------------------------------------------------------------------
+      function renderDistHelp() {
+        var sel = document.getElementById('dist-help-select');
+        if (!sel) return;
+        var val = sel.value;
+        var info = {
+          rect_a: {
+            title: 'Distribución Rectangular / Uniforme',
+            formula: 'u(xᵢ) = a / √3 ≈ a / 1.7321',
+            desc: 'Úsela cuando solo se conocen los límites ±a y cualquier valor dentro del intervalo es igualmente probable (resolución, EMP, tolerancias sin información adicional).',
+            svg: '<line x1="15" y1="75" x2="205" y2="75" stroke="#64748b" stroke-width="1.5"/>' +
+                 '<rect x="50" y="25" width="120" height="50" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"/>' +
+                 '<text x="50" y="87" font-size="10" text-anchor="middle" fill="#334155">−a</text>' +
+                 '<text x="110" y="87" font-size="10" text-anchor="middle" fill="#334155">0</text>' +
+                 '<text x="170" y="87" font-size="10" text-anchor="middle" fill="#334155">+a</text>'
+          },
+          tri_a: {
+            title: 'Distribución Triangular Simétrica',
+            formula: 'u(xᵢ) = a / √6 ≈ a / 2.4495',
+            desc: 'Úsela cuando se conocen los límites ±a pero los valores cercanos al centro son más probables que los extremos (ej. cristalería Clase A según EURACHEM).',
+            svg: '<line x1="15" y1="75" x2="205" y2="75" stroke="#64748b" stroke-width="1.5"/>' +
+                 '<polygon points="45,75 110,18 175,75" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"/>' +
+                 '<text x="45" y="87" font-size="10" text-anchor="middle" fill="#334155">−a</text>' +
+                 '<text x="110" y="87" font-size="10" text-anchor="middle" fill="#334155">0</text>' +
+                 '<text x="175" y="87" font-size="10" text-anchor="middle" fill="#334155">+a</text>'
+          },
+          trap_a: {
+            title: 'Distribución Trapezoidal (parámetro β ∈ [0,1])',
+            formula: 'u(xᵢ) = a · √((1 + β²) / 6)',
+            desc: 'Intermedia entre triangular (β=0) y rectangular (β=1). La base superior es 2·a·β.',
+            svg: '<line x1="15" y1="75" x2="205" y2="75" stroke="#64748b" stroke-width="1.5"/>' +
+                 '<polygon points="40,75 75,24 145,24 180,75" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"/>' +
+                 '<text x="40" y="87" font-size="10" text-anchor="middle" fill="#334155">−a</text>' +
+                 '<text x="110" y="87" font-size="10" text-anchor="middle" fill="#334155">β·a</text>' +
+                 '<text x="180" y="87" font-size="10" text-anchor="middle" fill="#334155">+a</text>'
+          },
+          u_arc: {
+            title: 'Distribución en forma de U (Arcoseno)',
+            formula: 'u(xᵢ) = a / √2 ≈ a / 1.4142',
+            desc: 'Úsela para oscilaciones cíclicas o sinusoidales donde los valores extremos ±a son los más probables (ej. controladores PID de temperatura).',
+            svg: '<line x1="15" y1="75" x2="205" y2="75" stroke="#64748b" stroke-width="1.5"/>' +
+                 '<path d="M 45,18 Q 110,85 175,18 L 175,75 L 45,75 Z" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"/>' +
+                 '<text x="45" y="87" font-size="10" text-anchor="middle" fill="#334155">−a</text>' +
+                 '<text x="110" y="87" font-size="10" text-anchor="middle" fill="#334155">0</text>' +
+                 '<text x="175" y="87" font-size="10" text-anchor="middle" fill="#334155">+a</text>'
+          },
+          normal_95: {
+            title: 'Distribución Normal / Certificado',
+            formula: 'u(xᵢ) = U / k  (k=2 para 95.45%, k=1.96 para 95%)',
+            desc: 'Úsela cuando la incertidumbre proviene de un certificado de calibración o norma con factor de cobertura k o nivel de confianza especificado.',
+            svg: '<line x1="15" y1="75" x2="205" y2="75" stroke="#64748b" stroke-width="1.5"/>' +
+                 '<path d="M 20,75 C 60,75 80,15 110,15 C 140,15 160,75 200,75 Z" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"/>' +
+                 '<text x="72" y="87" font-size="9" text-anchor="middle" fill="#334155">−U</text>' +
+                 '<text x="110" y="87" font-size="10" text-anchor="middle" fill="#334155">μ</text>' +
+                 '<text x="148" y="87" font-size="9" text-anchor="middle" fill="#334155">+U</text>'
+          }
+        }[val];
+        document.getElementById('dist-help-text').innerHTML =
+          '<div class="font-bold text-navy-900">' + info.title + '</div>' +
+          '<div class="num-mono font-semibold text-tealmetro-700">' + info.formula + '</div>' +
+          '<p class="text-slate-600">' + info.desc + '</p>';
+        document.getElementById('dist-help-svg').innerHTML = info.svg;
+      }
+
+      // ---------------------------------------------------------------------
+      // GRÁFICOS SVG DE CONFORMIDAD
+      // ---------------------------------------------------------------------
+      function drawConformityRangeSVG(svgId, lsl, usl, yVal, Uexp, guardBand) {
+        var svg = document.getElementById(svgId);
+        if (!svg) return;
+        if (!Number.isFinite(lsl) || !Number.isFinite(usl) || usl <= lsl || !Number.isFinite(yVal)) {
+          svg.innerHTML = '<text x="300" y="48" text-anchor="middle" font-size="12" fill="#64748b">Defina LSL &lt; USL válidos para visualizar el gráfico de conformidad.</text>';
+          return;
+        }
+        var span = usl - lsl;
+        var minP = Math.min(lsl - span * 0.2, yVal - Uexp * 1.25);
+        var maxP = Math.max(usl + span * 0.2, yVal + Uexp * 1.25);
+        var tot = maxP - minP || 1;
+        function tx(v) { return ((v - minP) / tot) * 540 + 30; }
+
+        var xL = tx(lsl), xU = tx(usl);
+        var xAL = tx(lsl + guardBand), xAU = tx(usl - guardBand);
+        var xY = tx(yVal), xYL = tx(yVal - Uexp), xYR = tx(yVal + Uexp);
+
+        svg.innerHTML =
+          '<rect x="15" y="34" width="570" height="22" rx="4" fill="#fee2e2"/>' +
+          '<rect x="' + xL + '" y="34" width="' + Math.max(2, xU - xL) + '" height="22" fill="#fef3c7"/>' +
+          (xAU > xAL ? '<rect x="' + xAL + '" y="34" width="' + (xAU - xAL) + '" height="22" fill="#d1fae5"/>' : '') +
+          '<line x1="' + xL + '" y1="18" x2="' + xL + '" y2="68" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2"/>' +
+          '<text x="' + xL + '" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">LSL</text>' +
+          '<line x1="' + xU + '" y1="18" x2="' + xU + '" y2="68" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2"/>' +
+          '<text x="' + xU + '" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">USL</text>' +
+          '<line x1="' + xYL + '" y1="45" x2="' + xYR + '" y2="45" stroke="#0f172a" stroke-width="3"/>' +
+          '<line x1="' + xYL + '" y1="37" x2="' + xYL + '" y2="53" stroke="#0f172a" stroke-width="2.5"/>' +
+          '<line x1="' + xYR + '" y1="37" x2="' + xYR + '" y2="53" stroke="#0f172a" stroke-width="2.5"/>' +
+          '<circle cx="' + xY + '" cy="45" r="5" fill="#0d9488" stroke="#0f172a" stroke-width="1.5"/>' +
+          '<text x="' + xY + '" y="82" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0f172a">y ± U</text>';
+      }
+
+      function drawUpperLimitSVG(svgId, yVal, Uexp, limMax) {
+        var svg = document.getElementById(svgId);
+        if (!svg) return;
+        if (!Number.isFinite(limMax) || !Number.isFinite(yVal)) {
+          svg.innerHTML = '<text x="300" y="45" text-anchor="middle" font-size="12" fill="#64748b">Defina un límite máximo válido para visualizar el gráfico.</text>';
+          return;
+        }
+        var minP = Math.min(yVal - Uexp * 1.4, limMax - Math.max(Uexp * 2, Math.abs(limMax) * 0.25));
+        var maxP = Math.max(yVal + Uexp * 1.4, limMax + Math.max(Uexp * 1.2, Math.abs(limMax) * 0.15));
+        var tot = maxP - minP || 1;
+        function tx(v) { return ((v - minP) / tot) * 540 + 30; }
+
+        var xLim = tx(limMax);
+        var xY = tx(yVal), xYL = tx(yVal - Uexp), xYR = tx(yVal + Uexp);
+
+        svg.innerHTML =
+          '<rect x="15" y="30" width="' + Math.max(2, xLim - 15) + '" height="22" rx="4" fill="#d1fae5"/>' +
+          '<rect x="' + xLim + '" y="30" width="' + Math.max(2, 585 - xLim) + '" height="22" rx="4" fill="#fee2e2"/>' +
+          '<line x1="' + xLim + '" y1="16" x2="' + xLim + '" y2="62" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2"/>' +
+          '<text x="' + xLim + '" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">Lím. Máx</text>' +
+          '<line x1="' + xYL + '" y1="41" x2="' + xYR + '" y2="41" stroke="#0f172a" stroke-width="3"/>' +
+          '<line x1="' + xYL + '" y1="33" x2="' + xYL + '" y2="49" stroke="#0f172a" stroke-width="2.5"/>' +
+          '<line x1="' + xYR + '" y1="33" x2="' + xYR + '" y2="49" stroke="#0f172a" stroke-width="2.5"/>' +
+          '<circle cx="' + xY + '" cy="41" r="5" fill="#0d9488" stroke="#0f172a" stroke-width="1.5"/>' +
+          '<text x="' + xY + '" y="76" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0f172a">y ± U</text>';
+      }
+
+      // ---------------------------------------------------------------------
+      // ESTADO GLOBAL, NOTIFICACIONES Y AUTOGUARDADO
+      // ---------------------------------------------------------------------
+      var estadoReportes = { txt: 'Sin cálculos aún.', json: {} };
+      var activeTab = 'guia';
+      var activeGuide = 'medicion';
+      var gumSeq = 1;
+      var gumComps = [];
+      var gumCorrPairs = [];
+      var ultimoCalculoGUM = null;
+
+      function mostrarNotificacion(msg, esError) {
+        var banner = document.getElementById('notificacion-banner');
+        var box = document.getElementById('notificacion-box');
+        var txt = document.getElementById('notificacion-texto');
+        if (!banner || !box || !txt) return;
+        txt.textContent = msg;
+        box.className = esError
+          ? 'rounded-xl border border-red-300 bg-red-50 text-red-900 px-4 py-3 text-sm flex items-center justify-between gap-4'
+          : 'rounded-xl border border-teal-300 bg-tealmetro-50 text-tealmetro-700 px-4 py-3 text-sm flex items-center justify-between gap-4';
+        banner.classList.remove('hidden');
+      }
+
+      function copiarTexto(texto, msgOk) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = texto;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) mostrarNotificacion(msgOk || 'Copiado al portapapeles.', false);
+          else mostrarNotificacion('No se pudo copiar al portapapeles.', true);
+        } catch (err) {
+          mostrarNotificacion('Error al copiar: ' + err.message, true);
+        }
+      }
+
+      function descargarArchivo(nombre, contenido, mime) {
+        try {
+          var blob = new Blob([contenido], { type: mime || 'text/plain;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = nombre;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+        } catch (err) {
+          mostrarNotificacion('Error al exportar archivo: ' + err.message, true);
+        }
+      }
+
+      function getMetaObj() {
+        return {
+          muestra: document.getElementById('meta-muestra').value.trim(),
+          metodo: document.getElementById('meta-metodo').value.trim(),
+          analista: document.getElementById('meta-analista').value.trim(),
+          patron: document.getElementById('meta-patron').value.trim(),
+          fecha: document.getElementById('meta-fecha').value
+        };
+      }
+
+      function setMetaObj(m) {
+        if (!m) return;
+        if (m.muestra !== undefined) document.getElementById('meta-muestra').value = m.muestra;
+        if (m.metodo !== undefined) document.getElementById('meta-metodo').value = m.metodo;
+        if (m.analista !== undefined) document.getElementById('meta-analista').value = m.analista;
+        if (m.patron !== undefined) document.getElementById('meta-patron').value = m.patron;
+        if (m.fecha !== undefined) document.getElementById('meta-fecha').value = m.fecha;
+      }
+
+      function collectFullState() {
+        return {
+          version: 2,
+          activeTab: activeTab,
+          meta: getMetaObj(),
+          gum: {
+            mensurando: document.getElementById('gum-mensurando').value,
+            modeloModo: document.getElementById('gum-modelo-modo').value,
+            estimacionY: document.getElementById('gum-estimacion-y').value,
+            unidad: document.getElementById('gum-unidad').value,
+            formulaExpr: document.getElementById('gum-formula-expr').value,
+            autoY: document.getElementById('gum-auto-y-formula').checked,
+            corrModo: document.getElementById('gum-corr-modo').value,
+            corrPairs: gumCorrPairs,
+            kModo: document.getElementById('gum-k-modo').value,
+            kManual: document.getElementById('gum-k-manual').value,
+            lsl: document.getElementById('gum-lsl').value,
+            usl: document.getElementById('gum-usl').value,
+            guardMult: document.getElementById('gum-guard-mult').value,
+            procesoSd: document.getElementById('gum-proceso-sd').value,
+            comps: gumComps
+          },
+          analisis: {
+            mensurando: document.getElementById('ana-mensurando').value,
+            concentracion: document.getElementById('ana-concentracion').value,
+            unidad: document.getElementById('ana-unidad').value,
+            nReps: document.getElementById('ana-n-reps').value,
+            sesgoPct: document.getElementById('ana-sesgo-pct').value,
+            kFactor: document.getElementById('ana-k-factor').value,
+            precModo: document.getElementById('ana-prec-modo').value,
+            rsdPct: document.getElementById('ana-rsd-pct').value,
+            sdAbs: document.getElementById('ana-sd-abs').value,
+            recMedia: document.getElementById('ana-rec-media').value,
+            recUPct: document.getElementById('ana-rec-u-pct').value,
+            curvaUPct: document.getElementById('ana-curva-u-pct').value,
+            masaG: document.getElementById('ana-masa-g').value,
+            balanzaUG: document.getElementById('ana-balanza-u-g').value,
+            volMl: document.getElementById('ana-vol-ml').value,
+            volTolMl: document.getElementById('ana-vol-tol-ml').value,
+            volDist: document.getElementById('ana-vol-dist').value,
+            dilUPct: document.getElementById('ana-dil-u-pct').value,
+            extraPct: document.getElementById('ana-extra-pct').value,
+            limMax: document.getElementById('ana-lim-max').value,
+            extraDesc: document.getElementById('ana-extra-desc').value
+          },
+          micro: {
+            ensayo: document.getElementById('micro-ensayo').value,
+            yLog: document.getElementById('micro-y-log').value,
+            unidad: document.getElementById('micro-unidad').value,
+            nReps: document.getElementById('micro-n-reps').value,
+            kFactor: document.getElementById('micro-k-factor').value,
+            criterioMax: document.getElementById('micro-criterio-max').value,
+            srModo: document.getElementById('micro-sr-modo').value,
+            sR: document.getElementById('micro-sR').value,
+            rmsDiff: document.getElementById('micro-rms-diff').value,
+            sb: document.getElementById('micro-sb').value,
+            umat: document.getElementById('micro-umat').value
+          },
+          pr005: {
+            empLista: document.getElementById('pr005-emp-lista').value,
+            yRaw: document.getElementById('pr005-y-raw').value,
+            uRaw: document.getElementById('pr005-u-raw').value,
+            tolProc: document.getElementById('pr005-tol-proc').value,
+            uAdic: document.getElementById('pr005-u-adicional').value,
+            unidad: document.getElementById('pr005-unidad').value,
+            corrMax: document.getElementById('pr005-corr-max').checked,
+            serieObs: document.getElementById('pr005-serie-obs').value,
+            spSeries: document.getElementById('pr005-sp-series').value,
+            nActual: document.getElementById('pr005-n-actual').value
+          }
+        };
+      }
+
+      function saveToLocalStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(collectFullState()));
+          var badge = document.getElementById('autosave-status');
+          if (badge) badge.textContent = 'Guardado ' + new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          // Silencioso si localStorage no está disponible
+        }
+      }
+
+      function applyFullState(data) {
+        if (!data || typeof data !== 'object') return false;
+        if (data.meta) setMetaObj(data.meta);
+        if (data.gum) {
+          var g = data.gum;
+          if (g.mensurando !== undefined) document.getElementById('gum-mensurando').value = g.mensurando;
+          if (g.modeloModo) document.getElementById('gum-modelo-modo').value = g.modeloModo;
+          if (g.estimacionY !== undefined) document.getElementById('gum-estimacion-y').value = g.estimacionY;
+          if (g.unidad !== undefined) document.getElementById('gum-unidad').value = g.unidad;
+          if (g.formulaExpr !== undefined) document.getElementById('gum-formula-expr').value = g.formulaExpr;
+          if (g.autoY !== undefined) document.getElementById('gum-auto-y-formula').checked = Boolean(g.autoY);
+          if (g.corrModo) document.getElementById('gum-corr-modo').value = g.corrModo;
+          if (Array.isArray(g.corrPairs)) gumCorrPairs = g.corrPairs;
+          if (g.kModo) document.getElementById('gum-k-modo').value = g.kModo;
+          if (g.kManual !== undefined) document.getElementById('gum-k-manual').value = g.kManual;
+          if (g.lsl !== undefined) document.getElementById('gum-lsl').value = g.lsl;
+          if (g.usl !== undefined) document.getElementById('gum-usl').value = g.usl;
+          if (g.guardMult !== undefined) document.getElementById('gum-guard-mult').value = g.guardMult;
+          if (g.procesoSd !== undefined) document.getElementById('gum-proceso-sd').value = g.procesoSd;
+          if (Array.isArray(g.comps) && g.comps.length > 0) gumComps = g.comps;
+        }
+        if (data.analisis) {
+          var a = data.analisis;
+          if (a.mensurando !== undefined) document.getElementById('ana-mensurando').value = a.mensurando;
+          if (a.concentracion !== undefined) document.getElementById('ana-concentracion').value = a.concentracion;
+          if (a.unidad !== undefined) document.getElementById('ana-unidad').value = a.unidad;
+          if (a.nReps !== undefined) document.getElementById('ana-n-reps').value = a.nReps;
+          if (a.sesgoPct !== undefined) document.getElementById('ana-sesgo-pct').value = a.sesgoPct;
+          if (a.kFactor !== undefined) document.getElementById('ana-k-factor').value = a.kFactor;
+          if (a.precModo) document.getElementById('ana-prec-modo').value = a.precModo;
+          if (a.rsdPct !== undefined) document.getElementById('ana-rsd-pct').value = a.rsdPct;
+          if (a.sdAbs !== undefined) document.getElementById('ana-sd-abs').value = a.sdAbs;
+          if (a.recMedia !== undefined) document.getElementById('ana-rec-media').value = a.recMedia;
+          if (a.recUPct !== undefined) document.getElementById('ana-rec-u-pct').value = a.recUPct;
+          if (a.curvaUPct !== undefined) document.getElementById('ana-curva-u-pct').value = a.curvaUPct;
+          if (a.masaG !== undefined) document.getElementById('ana-masa-g').value = a.masaG;
+          if (a.balanzaUG !== undefined) document.getElementById('ana-balanza-u-g').value = a.balanzaUG;
+          if (a.volMl !== undefined) document.getElementById('ana-vol-ml').value = a.volMl;
+          if (a.volTolMl !== undefined) document.getElementById('ana-vol-tol-ml').value = a.volTolMl;
+          if (a.volDist) document.getElementById('ana-vol-dist').value = a.volDist;
+          if (a.dilUPct !== undefined) document.getElementById('ana-dil-u-pct').value = a.dilUPct;
+          if (a.extraPct !== undefined) document.getElementById('ana-extra-pct').value = a.extraPct;
+          if (a.limMax !== undefined) document.getElementById('ana-lim-max').value = a.limMax;
+          if (a.extraDesc !== undefined) document.getElementById('ana-extra-desc').value = a.extraDesc;
+        }
+        if (data.micro) {
+          var m = data.micro;
+          if (m.ensayo !== undefined) document.getElementById('micro-ensayo').value = m.ensayo;
+          if (m.yLog !== undefined) document.getElementById('micro-y-log').value = m.yLog;
+          if (m.unidad) document.getElementById('micro-unidad').value = m.unidad;
+          if (m.nReps !== undefined) document.getElementById('micro-n-reps').value = m.nReps;
+          if (m.kFactor !== undefined) document.getElementById('micro-k-factor').value = m.kFactor;
+          if (m.criterioMax !== undefined) document.getElementById('micro-criterio-max').value = m.criterioMax;
+          if (m.srModo) document.getElementById('micro-sr-modo').value = m.srModo;
+          if (m.sR !== undefined) document.getElementById('micro-sR').value = m.sR;
+          if (m.rmsDiff !== undefined) document.getElementById('micro-rms-diff').value = m.rmsDiff;
+          if (m.sb !== undefined) document.getElementById('micro-sb').value = m.sb;
+          if (m.umat !== undefined) document.getElementById('micro-umat').value = m.umat;
+        }
+        if (data.pr005) {
+          var p = data.pr005;
+          if (p.empLista !== undefined) document.getElementById('pr005-emp-lista').value = p.empLista;
+          if (p.yRaw !== undefined) document.getElementById('pr005-y-raw').value = p.yRaw;
+          if (p.uRaw !== undefined) document.getElementById('pr005-u-raw').value = p.uRaw;
+          if (p.tolProc !== undefined) document.getElementById('pr005-tol-proc').value = p.tolProc;
+          if (p.uAdic !== undefined) document.getElementById('pr005-u-adicional').value = p.uAdic;
+          if (p.unidad !== undefined) document.getElementById('pr005-unidad').value = p.unidad;
+          if (p.corrMax !== undefined) document.getElementById('pr005-corr-max').checked = Boolean(p.corrMax);
+          if (p.serieObs !== undefined) document.getElementById('pr005-serie-obs').value = p.serieObs;
+          if (p.spSeries !== undefined) document.getElementById('pr005-sp-series').value = p.spSeries;
+          if (p.nActual !== undefined) document.getElementById('pr005-n-actual').value = p.nActual;
+        }
+        actualizarVisibilidadGUM();
+        renderTablaGUM();
+        renderCorrPairsGUM();
+        actualizarVisibilidadAnalisis();
+        actualizarVisibilidadMicro();
+        calcularGUM();
+        calcularAnalisis();
+        calcularMicro();
+        calcularPR005();
+        if (data.activeTab) activarTab(data.activeTab);
+        return true;
+      }
+
+      // ---------------------------------------------------------------------
+      // 2. CALCULADORA GUM (MEDICIÓN)
+      // ---------------------------------------------------------------------
+      function nuevaCompGUM(cfg) {
+        return {
+          id: 'gcomp-' + (gumSeq++),
+          nombre: cfg.nombre || 'Magnitud de entrada',
+          xVal: cfg.xVal !== undefined ? Number(cfg.xVal) : 1,
+          tipo: cfg.tipo || 'B',
+          metodo: cfg.metodo || 'rect_a',
+          datoBase: cfg.datoBase !== undefined ? Number(cfg.datoBase) : 0,
+          replicasStr: cfg.replicasStr || '',
+          param: cfg.param !== undefined ? Number(cfg.param) : 1,
+          coefSens: cfg.coefSens !== undefined ? Number(cfg.coefSens) : 1,
+          grados: cfg.grados !== undefined ? cfg.grados : Infinity
+        };
+      }
+
+      function limpiarGUM() {
+        gumSeq = 1;
+        document.getElementById('gum-mensurando').value = '';
+        document.getElementById('gum-modelo-modo').value = 'lineal';
+        document.getElementById('gum-formula-expr').value = '';
+        document.getElementById('gum-auto-y-formula').checked = false;
+        document.getElementById('gum-estimacion-y').value = '';
+        document.getElementById('gum-unidad').value = '';
+        document.getElementById('gum-corr-modo').value = 'independiente';
+        gumCorrPairs = [];
+        document.getElementById('gum-k-modo').value = 'welch_95';
+        document.getElementById('gum-k-manual').value = '2.00';
+        document.getElementById('gum-lsl').value = '';
+        document.getElementById('gum-usl').value = '';
+        document.getElementById('gum-guard-mult').value = '1.0';
+        document.getElementById('gum-proceso-sd').value = '';
+        gumComps = [
+          nuevaCompGUM({ nombre: 'Componente 1', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0, param: 1, coefSens: 1, grados: Infinity })
+        ];
+        actualizarVisibilidadGUM();
+        renderTablaGUM();
+        renderCorrPairsGUM();
+        calcularGUM();
+        saveToLocalStorage();
+        mostrarNotificacion('Datos de Calculadora GUM limpiados.', false);
+      }
+
+      function cargarPresetGUM(preset) {
+        gumSeq = 1;
+        gumCorrPairs = [];
+        if (preset === 'formula') {
+          document.getElementById('gum-mensurando').value = 'Potencia disipada P = x₁² / x₂';
+          document.getElementById('gum-modelo-modo').value = 'personalizada';
+          document.getElementById('gum-formula-expr').value = 'x1^2 / x2';
+          document.getElementById('gum-auto-y-formula').checked = true;
+          document.getElementById('gum-estimacion-y').value = '10.0';
+          document.getElementById('gum-unidad').value = 'W';
+          document.getElementById('gum-corr-modo').value = 'independiente';
+          document.getElementById('gum-k-modo').value = 'welch_95';
+          document.getElementById('gum-lsl').value = '9.0';
+          document.getElementById('gum-usl').value = '11.0';
+          document.getElementById('gum-proceso-sd').value = '0.05';
+
+          gumComps = [
+            nuevaCompGUM({ nombre: 'Tensión V (x₁)', xVal: 10.0, tipo: 'A', metodo: 'replicas', replicasStr: '9.99, 10.01, 10.00, 9.98, 10.02, 10.00, 9.99, 10.01', datoBase: 0.02, param: 8, coefSens: 2.0, grados: 7 }),
+            nuevaCompGUM({ nombre: 'Resistencia R (x₂)', xVal: 10.0, tipo: 'B', metodo: 'normal_95', datoBase: 0.04, param: 1.96, coefSens: -1.0, grados: Infinity })
+          ];
+        } else {
+          document.getElementById('gum-mensurando').value = 'Longitud de bloque patrón a 20 °C (GUM H.1)';
+          document.getElementById('gum-modelo-modo').value = 'lineal';
+          document.getElementById('gum-formula-expr').value = 'x1 + x2';
+          document.getElementById('gum-auto-y-formula').checked = false;
+          document.getElementById('gum-estimacion-y').value = '50.000838';
+          document.getElementById('gum-unidad').value = 'mm';
+          document.getElementById('gum-corr-modo').value = 'independiente';
+          document.getElementById('gum-k-modo').value = 'welch_99';
+          document.getElementById('gum-lsl').value = '50.000000';
+          document.getElementById('gum-usl').value = '50.002000';
+          document.getElementById('gum-proceso-sd').value = '0.00015';
+
+          gumComps = [
+            nuevaCompGUM({ nombre: 'Certificado bloque patrón u(l_S)', xVal: 50.000623, tipo: 'B', metodo: 'cert_k', datoBase: 0.000075, param: 3, coefSens: 1, grados: 18 }),
+            nuevaCompGUM({ nombre: 'Diferencia medida u(d)', xVal: 0.000215, tipo: 'A', metodo: 's_media', datoBase: 0.0000097, param: 1, coefSens: 1, grados: 25.6 }),
+            nuevaCompGUM({ nombre: 'Dilatación diferencial δα', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.000001, param: 1, coefSens: 0.005, grados: 50 }),
+            nuevaCompGUM({ nombre: 'Temperatura diferencial δθ', xVal: 0, tipo: 'B', metodo: 'rect_a', datoBase: 0.05, param: 1, coefSens: 0.000575, grados: 2 })
+          ];
+        }
+        actualizarVisibilidadGUM();
+        renderTablaGUM();
+        renderCorrPairsGUM();
+        calcularGUM();
+      }
+
+      function actualizarVisibilidadGUM() {
+        document.getElementById('gum-formula-wrap').classList.toggle('hidden', document.getElementById('gum-modelo-modo').value !== 'personalizada');
+        document.getElementById('gum-corr-par-wrap').classList.toggle('hidden', document.getElementById('gum-corr-modo').value !== 'par_r');
+        document.getElementById('gum-k-manual-wrap').classList.toggle('hidden', document.getElementById('gum-k-modo').value !== 'manual');
+      }
+
+      function getParamMeta(c) {
+        if (c.tipo === 'A') {
+          if (c.metodo === 'rep_n' || c.metodo === 'sp_n') return { enabled: true, label: 'n =', title: 'Número de repeticiones n' };
+          return { enabled: false, label: 'n/a', title: 'No aplica para este método' };
+        }
+        if (c.metodo === 'cert_k' || c.metodo === 'normal_95') return { enabled: true, label: 'k =', title: 'Factor de cobertura k' };
+        if (c.metodo === 'trap_a') return { enabled: true, label: 'β =', title: 'Parámetro β (0 a 1)' };
+        return { enabled: false, label: 'n/a', title: 'No aplica para esta distribución' };
+      }
+
+      function evalStdGUM(c) {
+        var d = Math.max(0, Number(c.datoBase) || 0);
+        var p = Number(c.param);
+        if (c.tipo === 'A') {
+          if (c.metodo === 'replicas') {
+            var arr = parseNumCSV(c.replicasStr);
+            if (arr.length < 2) return 0;
+            var mean = arr.reduce(function (a, b) { return a + b; }, 0) / arr.length;
+            var sq = arr.reduce(function (a, b) { var diff = b - mean; return a + diff * diff; }, 0);
+            var s = Math.sqrt(sq / (arr.length - 1));
+            c.grados = arr.length - 1;
+            return s / Math.sqrt(arr.length);
+          }
+          if (c.metodo === 'sp_n') return d / Math.sqrt(Math.max(1, p || 1));
+          if (c.metodo === 'rep_n') return d / Math.sqrt(Math.max(2, p || 2));
+          return d;
+        }
+        if (c.metodo === 'cert_k') return d / (p > 0 ? p : 2);
+        if (c.metodo === 'conf_90') return d / 1.645;
+        if (c.metodo === 'conf_95') return d / 1.96;
+        if (c.metodo === 'conf_99') return d / 2.576;
+        if (c.metodo === 'normal_95') return d / (p > 0 ? p : 1.96);
+        if (c.metodo === 'emp_rect') return d / SQRT3;
+        if (c.metodo === 'res_rect') return (d / 2) / SQRT3;
+        if (c.metodo === 'hist_rect') return (d / 2) / SQRT3;
+        if (c.metodo === 'tri_a') return d / SQRT6;
+        if (c.metodo === 'trap_a') {
+          var beta = Math.min(1, Math.max(0, Number.isFinite(p) ? p : 0.5));
+          return d * Math.sqrt((1 + beta * beta) / 6);
+        }
+        if (c.metodo === 'u_arc') return d / Math.SQRT2;
+        if (c.metodo === 'u_dir') return d;
+        return d / SQRT3;
+      }
+
+      function renderTablaGUM() {
+        var tbody = document.getElementById('gum-tabla-body');
+        tbody.innerHTML = gumComps.map(function (c, idx) {
+          var metOpts = c.tipo === 'A'
+            ? '<option value="replicas"' + (c.metodo === 'replicas' ? ' selected' : '') + '>Serie de réplicas (auto s/√n)</option>' +
+              '<option value="s_media"' + (c.metodo === 's_media' ? ' selected' : '') + '>u_A directa (s / √n)</option>' +
+              '<option value="rep_n"' + (c.metodo === 'rep_n' ? ' selected' : '') + '>s_k / √(n rep.)</option>' +
+              '<option value="sp_n"' + (c.metodo === 'sp_n' ? ' selected' : '') + '>S_p / √n</option>'
+            : '<option value="rect_a"' + (c.metodo === 'rect_a' ? ' selected' : '') + '>Rectangular (a / √3)</option>' +
+              '<option value="emp_rect"' + (c.metodo === 'emp_rect' ? ' selected' : '') + '>EMP rectangular (EMP / √3)</option>' +
+              '<option value="res_rect"' + (c.metodo === 'res_rect' ? ' selected' : '') + '>Resolución ((r/2) / √3)</option>' +
+              '<option value="hist_rect"' + (c.metodo === 'hist_rect' ? ' selected' : '') + '>Histéresis ((H/2) / √3)</option>' +
+              '<option value="tri_a"' + (c.metodo === 'tri_a' ? ' selected' : '') + '>Triangular (a / √6)</option>' +
+              '<option value="trap_a"' + (c.metodo === 'trap_a' ? ' selected' : '') + '>Trapezoidal (β)</option>' +
+              '<option value="cert_k"' + (c.metodo === 'cert_k' ? ' selected' : '') + '>Certificado / factor k (U / k)</option>' +
+              '<option value="conf_90"' + (c.metodo === 'conf_90' ? ' selected' : '') + '>Nivel 90% (/ 1.645)</option>' +
+              '<option value="conf_95"' + (c.metodo === 'conf_95' ? ' selected' : '') + '>Nivel 95% (/ 1.96)</option>' +
+              '<option value="conf_99"' + (c.metodo === 'conf_99' ? ' selected' : '') + '>Nivel 99% (/ 2.576)</option>' +
+              '<option value="normal_95"' + (c.metodo === 'normal_95' ? ' selected' : '') + '>Normal (dato / k)</option>' +
+              '<option value="u_arc"' + (c.metodo === 'u_arc' ? ' selected' : '') + '>U-arcoseno (a / √2)</option>' +
+              '<option value="u_dir"' + (c.metodo === 'u_dir' ? ' selected' : '') + '>u típica directa</option>';
+
+          var pMeta = getParamMeta(c);
+          var isReplicas = c.tipo === 'A' && c.metodo === 'replicas';
+          var vStr = Number.isFinite(c.grados) ? String(c.grados) : '';
+
+          var datoHtml = isReplicas
+            ? '<input type="text" data-gfield="replicasStr" value="' + escapeHtml(c.replicasStr) + '" placeholder="10.0, 10.1, 9.9" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">'
+            : '<input type="number" step="any" data-gfield="datoBase" value="' + c.datoBase + '" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">';
+
+          return (
+            '<tr data-gum-id="' + c.id + '" class="hover:bg-slate-50">' +
+            '<td class="p-2 border-b border-slate-200 min-w-[160px]">' +
+            '<span class="block text-[10px] font-bold text-slate-400">x<sub>' + (idx + 1) + '</sub></span>' +
+            '<input type="text" data-gfield="nombre" value="' + escapeHtml(c.nombre) + '" class="w-full rounded border border-slate-300 px-2 py-1 text-xs">' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[85px]">' +
+            '<input type="number" step="any" data-gfield="xVal" value="' + c.xVal + '" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200">' +
+            '<select data-gfield="tipo" class="rounded border border-slate-300 px-2 py-1 text-xs bg-white">' +
+            '<option value="A"' + (c.tipo === 'A' ? ' selected' : '') + '>Tipo A</option>' +
+            '<option value="B"' + (c.tipo === 'B' ? ' selected' : '') + '>Tipo B</option>' +
+            '</select>' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[165px]">' +
+            '<select data-gfield="metodo" class="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white">' + metOpts + '</select>' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[125px]">' + datoHtml + '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[85px]">' +
+            '<span class="block text-[10px] font-semibold text-slate-500">' + pMeta.label + '</span>' +
+            '<input type="number" step="any" data-gfield="param" value="' + c.param + '" ' + (pMeta.enabled ? '' : 'disabled ') + 'title="' + pMeta.title + '" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[80px]">' +
+            '<input type="number" step="any" data-gfield="coefSens" value="' + c.coefSens + '" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">' +
+            '</td>' +
+            '<td class="p-2 border-b border-slate-200 min-w-[75px]">' +
+            '<input type="number" step="any" min="1" data-gfield="grados" value="' + vStr + '" ' + (isReplicas ? 'disabled ' : '') + 'placeholder="∞" class="num-mono w-full rounded border border-slate-300 px-2 py-1 text-xs">' +
+            '</td>' +
+            '<td data-gcol="ui" class="p-2 border-b border-slate-200 num-mono text-xs font-semibold text-navy-900">-</td>' +
+            '<td data-gcol="pct" class="p-2 border-b border-slate-200 text-xs min-w-[100px]">-</td>' +
+            '<td class="p-2 border-b border-slate-200 no-print">' +
+            '<button type="button" data-gaction="del" class="px-2 py-1 text-xs font-semibold rounded bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 cursor-pointer">Quitar</button>' +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderCorrPairsGUM() {
+        var list = document.getElementById('gum-corr-pairs-list');
+        if (!list) return;
+        if (gumCorrPairs.length === 0) {
+          list.innerHTML = '<div class="text-xs text-slate-500">Sin pares correlacionados aún. Pulse «+ Añadir par» para agregar uno.</div>';
+          return;
+        }
+        var opts = function (selIdx) {
+          return gumComps.map(function (c, i) {
+            return '<option value="' + i + '"' + (Number(selIdx) === i ? ' selected' : '') + '>x' + (i + 1) + ': ' + escapeHtml(c.nombre) + '</option>';
+          }).join('');
+        };
+        list.innerHTML = gumCorrPairs.map(function (p, idx) {
+          return (
+            '<div data-pair-idx="' + idx + '" class="grid grid-cols-12 gap-2 items-center bg-white rounded-lg border border-slate-200 p-2">' +
+            '<select data-pfield="a" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-xs bg-white">' + opts(p.a) + '</select>' +
+            '<select data-pfield="b" class="col-span-4 rounded border border-slate-300 px-1.5 py-1 text-xs bg-white">' + opts(p.b) + '</select>' +
+            '<input type="number" step="0.01" min="-1" max="1" data-pfield="r" value="' + p.r + '" class="col-span-2 num-mono rounded border border-slate-300 px-1.5 py-1 text-xs" title="r ∈ [-1, 1]">' +
+            '<button type="button" data-paction="del" class="col-span-2 px-2 py-1 text-xs rounded bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 cursor-pointer no-print">×</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function calcularGUM() {
+        var mensurando = document.getElementById('gum-mensurando').value.trim() || 'Mensurando';
+        var modeloModo = document.getElementById('gum-modelo-modo').value;
+        var unidad = document.getElementById('gum-unidad').value.trim() || 'unidad';
+        var yVal = Number(document.getElementById('gum-estimacion-y').value) || 0;
+
+        var varsMap = {};
+        gumComps.forEach(function (c, idx) { varsMap['x' + (idx + 1)] = Number(c.xVal) || 0; });
+
+        var autoDeriv = false;
+        var exprStr = document.getElementById('gum-formula-expr').value.trim();
+
+        if (modeloModo === 'suma_resta') {
+          yVal = gumComps.reduce(function (acc, c) { return acc + (Number(c.coefSens) || 0) * (Number(c.xVal) || 0); }, 0);
+          document.getElementById('gum-estimacion-y').value = fmtNum(yVal, 6);
+        } else if (modeloModo === 'producto_cociente') {
+          yVal = gumComps.reduce(function (acc, c, idx) {
+            var xv = Number(c.xVal) || 0;
+            var exp = Number(c.coefSens) || 0;
+            return idx === 0 ? Math.pow(xv, exp) : acc * Math.pow(xv, exp);
+          }, 1);
+          document.getElementById('gum-estimacion-y').value = fmtNum(yVal, 6);
+        } else if (modeloModo === 'personalizada') {
+          autoDeriv = document.getElementById('gum-auto-y-formula').checked;
+          if (autoDeriv && exprStr) {
+            try {
+              yVal = evaluateSafeMath(exprStr, varsMap);
+              document.getElementById('gum-estimacion-y').value = fmtNum(yVal, 6);
+            } catch (errFormula) {
+              mostrarNotificacion('Fórmula GUM: ' + errFormula.message, true);
+            }
+          }
+        }
+
+        var items = gumComps.map(function (c, idx) {
+          var uStd = evalStdGUM(c);
+          var ci = Number(c.coefSens) || 0;
+          var keyX = 'x' + (idx + 1);
+
+          if (modeloModo === 'producto_cociente') {
+            var xv = Number(c.xVal) || 0;
+            ci = Math.abs(xv) > 0 ? ci * (yVal / xv) : 0;
+            c.coefSens = Number(ci.toPrecision(6));
+          } else if (modeloModo === 'personalizada' && autoDeriv && exprStr) {
+            try {
+              var baseX = Number(c.xVal) || 0;
+              var hStep = uStd > 0 ? uStd * 1e-4 : Math.max(1e-7, Math.abs(baseX) * 1e-6);
+              var mapPlus = Object.assign({}, varsMap);
+              var mapMinus = Object.assign({}, varsMap);
+              mapPlus[keyX] = baseX + hStep;
+              mapMinus[keyX] = baseX - hStep;
+              ci = (evaluateSafeMath(exprStr, mapPlus) - evaluateSafeMath(exprStr, mapMinus)) / (2 * hStep);
+              c.coefSens = Number(ci.toPrecision(6));
+            } catch (errDeriv) {}
+          }
+
+          var uiY = Math.abs(ci) * uStd;
+          return {
+            index: idx + 1,
+            comp: c,
+            uStd: uStd,
+            ci: ci,
+            uiY: uiY,
+            varContrib: uiY * uiY,
+            grados: Number.isFinite(c.grados) && c.grados > 0 ? c.grados : Infinity
+          };
+        });
+
+        var sumVar = items.reduce(function (acc, it) { return acc + it.varContrib; }, 0);
+        var corrModo = document.getElementById('gum-corr-modo').value;
+        var varComb = sumVar;
+        var covTerm = 0;
+
+        if (corrModo === 'maxima_pr005') {
+          var sumLinear = items.reduce(function (acc, it) { return acc + it.uiY; }, 0);
+          varComb = sumLinear * sumLinear;
+        } else if (corrModo === 'par_r' && items.length >= 2) {
+          gumCorrPairs.forEach(function (p) {
+            var iA = Number(p.a), iB = Number(p.b);
+            var rVal = Math.max(-1, Math.min(1, Number(p.r) || 0));
+            if (iA !== iB && items[iA] && items[iB]) {
+              covTerm += 2 * items[iA].ci * items[iB].ci * items[iA].uStd * items[iB].uStd * rVal;
+            }
+          });
+          varComb = Math.max(0, sumVar + covTerm);
+        }
+
+        var uc = Math.sqrt(varComb);
+        var denomWS = 0;
+        items.forEach(function (it) {
+          if (Number.isFinite(it.grados) && it.grados > 0 && it.varContrib > 0) {
+            denomWS += (it.varContrib * it.varContrib) / it.grados;
+          }
+        });
+        var vEff = denomWS > 0 ? (varComb * varComb) / denomWS : Infinity;
+        var vEffStr = Number.isFinite(vEff) ? fmtNum(vEff, 2) : '∞';
+
+        var kModo = document.getElementById('gum-k-modo').value;
+        var kFactor = 2;
+        if (kModo === 'welch_99') kFactor = tStudentQuantile(0.99, vEff);
+        else if (kModo === 'welch_95') kFactor = tStudentQuantile(0.95, vEff);
+        else if (kModo === 'welch_90') kFactor = tStudentQuantile(0.90, vEff);
+        else if (kModo === 'normal_95') kFactor = 1.96;
+        else if (kModo === 'normal_99') kFactor = 2.576;
+        else if (kModo === 'k2_approx') kFactor = 2.0;
+        else if (kModo === 'k3_approx') kFactor = 3.0;
+        else if (kModo === 'manual') kFactor = Math.max(0.1, Number(document.getElementById('gum-k-manual').value) || 2);
+
+        var Uexp = kFactor * uc;
+        var uRed2 = roundToSigFigs(Uexp, 2);
+        var decU = getDecimalPlacesOfRounded(Uexp, 2);
+        var yRed = Number(yVal.toFixed(decU));
+
+        var trList = document.querySelectorAll('#gum-tabla-body tr');
+        trList.forEach(function (tr, idx) {
+          var it = items[idx];
+          if (!it) return;
+          var pct = sumVar > 0 ? (it.varContrib / sumVar) * 100 : 0;
+          var cInp = tr.querySelector('input[data-gfield="coefSens"]');
+          if (cInp && document.activeElement !== cInp) cInp.value = it.comp.coefSens;
+          var cellUi = tr.querySelector('[data-gcol="ui"]');
+          var cellPct = tr.querySelector('[data-gcol="pct"]');
+          if (cellUi) cellUi.textContent = fmtNum(it.uiY, 4);
+          if (cellPct) {
+            cellPct.innerHTML =
+              '<div class="num-mono text-[11px] font-semibold text-slate-700">' + pct.toFixed(1) + '%</div>' +
+              '<div class="contrib-track mt-1"><div class="contrib-fill" style="width:' + Math.min(100, pct).toFixed(1) + '%"></div></div>';
+          }
+        });
+
+        var lsl = parseFloat(document.getElementById('gum-lsl').value);
+        var usl = parseFloat(document.getElementById('gum-usl').value);
+        var guardMult = Math.max(0, Number(document.getElementById('gum-guard-mult').value) || 0);
+        var procSd = Math.max(0, Number(document.getElementById('gum-proceso-sd').value) || 0);
+        var tolValid = Number.isFinite(lsl) && Number.isFinite(usl) && usl > lsl;
+        var tolVal = tolValid ? usl - lsl : NaN;
+        document.getElementById('gum-tol-calc').value = tolValid ? fmtNum(tolVal, 6) + ' ' + unidad : 'Revise LSL < USL';
+
+        var confMsg = 'Defina LSL y USL con USL > LSL para evaluar conformidad.';
+        var laStr = 'N/A';
+        var reglaTercioMsg = '';
+        var capMsg = 'Ingrese tolerancia válida y σₚ > 0 para Cₘ / Cₘₖ.';
+
+        if (tolValid) {
+          var guardBand = guardMult * Uexp;
+          var accLow = lsl + guardBand;
+          var accHigh = usl - guardBand;
+          laStr = tolVal >= Uexp ? fmtNum(Math.sqrt(tolVal * tolVal - Uexp * Uexp), 6) + ' ' + unidad : 'U > T';
+          if (accLow <= accHigh) {
+            if (yVal >= accLow && yVal <= accHigh) confMsg = 'CONFORME dentro de [' + fmtNum(accLow, 5) + ', ' + fmtNum(accHigh, 5) + '] ' + unidad + '.';
+            else if (yVal < lsl || yVal > usl) confMsg = 'NO CONFORME fuera de [' + fmtNum(lsl, 5) + ', ' + fmtNum(usl, 5) + '] ' + unidad + '.';
+            else confMsg = 'ZONA DE BANDA DE GUARDA (no se declara conformidad plena).';
+          } else {
+            confMsg = 'Banda de guarda excede la tolerancia disponible.';
+          }
+          var tercio = tolVal / 3;
+          reglaTercioMsg = Uexp < tercio
+            ? 'U < T/3 (' + fmtNum(Uexp, 4) + ' < ' + fmtNum(tercio, 4) + '): cumple criterio de holgura.'
+            : 'U ≥ T/3 (' + fmtNum(Uexp, 4) + ' ≥ ' + fmtNum(tercio, 4) + '): mantenga la incertidumbre estimada.';
+          if (procSd > 0) {
+            var cm = tolVal / (6 * procSd);
+            var cmk = Math.min((usl - yVal) / (3 * procSd), (yVal - lsl) / (3 * procSd));
+            capMsg = 'Cₘ = ' + fmtNum(cm, 3) + ' | Cₘₖ = ' + fmtNum(cmk, 3) + ' (u_MS/T = ' + fmtNum((uc / tolVal) * 100, 2) + '%).';
+          }
+          drawConformityRangeSVG('gum-conf-svg', lsl, usl, yVal, Uexp, guardBand);
+        } else {
+          drawConformityRangeSVG('gum-conf-svg', NaN, NaN, yVal, Uexp, 0);
+        }
+
+        document.getElementById('gum-resultados').innerHTML =
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Incertidumbre combinada u<sub>c</sub>(y)</div>' +
+          '<div class="num-mono text-lg font-bold text-navy-900 mt-1">' + fmtNum(uc, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-600 mt-0.5">ν<sub>eff</sub> = ' + vEffStr + ' | k = ' + fmtNum(kFactor, 3) + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-teal-200 bg-tealmetro-50 p-4">' +
+          '<div class="text-xs font-semibold text-tealmetro-700">Incertidumbre expandida U</div>' +
+          '<div class="num-mono text-lg font-bold text-tealmetro-700 mt-1">' + fmtNum(Uexp, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-700 mt-0.5">Redondeo: ' + yRed.toFixed(decU) + ' ± ' + uRed2.toFixed(decU) + ' ' + escapeHtml(unidad) + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Conformidad y Límite LA</div>' +
+          '<div class="text-xs font-bold text-navy-900 mt-1">' + confMsg + '</div>' +
+          '<div class="num-mono text-xs text-slate-600 mt-1">LA = ' + laStr + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Capacidad (ISO 22514-7)</div>' +
+          '<div class="num-mono text-xs font-bold text-navy-900 mt-1">' + capMsg + '</div>' +
+          '<div class="text-xs text-slate-600 mt-1">' + reglaTercioMsg + '</div>' +
+          '</div>' +
+          '</div>';
+
+        ultimoCalculoGUM = {
+          mensurando: mensurando, yVal: yVal, unidad: unidad, uc: uc,
+          vEff: vEff, vEffStr: vEffStr, kFactor: kFactor, Uexp: Uexp,
+          yRed: yRed, uRed2: uRed2, decU: decU, sumVar: sumVar, covTerm: covTerm, items: items
+        };
+        renderPresupuestoGUM();
+      }
+
+      function renderPresupuestoGUM() {
+        if (!ultimoCalculoGUM) return;
+        var d = ultimoCalculoGUM;
+        var crit = document.getElementById('gum-orden-criterio').value;
+        var rows = d.items.slice();
+        if (crit === 'ci_desc') rows.sort(function (a, b) { return Math.abs(b.ci) - Math.abs(a.ci); });
+        else if (crit === 'v_asc') rows.sort(function (a, b) { return (Number.isFinite(a.grados) ? a.grados : 1e12) - (Number.isFinite(b.grados) ? b.grados : 1e12); });
+        else if (crit === 'orden_orig') rows.sort(function (a, b) { return a.index - b.index; });
+        else rows.sort(function (a, b) { return b.varContrib - a.varContrib; });
+
+        document.getElementById('gum-presupuesto-tbody').innerHTML = rows.map(function (it, pos) {
+          var pct = d.sumVar > 0 ? (it.varContrib / d.sumVar) * 100 : 0;
+          var vDisp = Number.isFinite(it.grados) ? fmtNum(it.grados, 2) : '∞';
+          return (
+            '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2 px-3 num-mono">' + (pos + 1) + '</td>' +
+            '<td class="py-2 px-3 font-medium text-navy-900">' + escapeHtml(it.comp.nombre) + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + it.comp.tipo + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + fmtNum(it.uStd, 5) + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + fmtNum(it.ci, 4) + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + vDisp + '</td>' +
+            '<td class="py-2 px-3 num-mono font-semibold">' + fmtNum(it.uiY, 5) + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + fmtNum(it.varContrib, 8) + '</td>' +
+            '<td class="py-2 px-3 num-mono">' + pct.toFixed(2) + '%</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        var meta = getMetaObj();
+        var lines = [
+          'PRESUPUESTO DE INCERTIDUMBRE (JCGM 100:2008 / PR005-CEP-I&D)',
+          'Análisis/Instrumento: ' + (meta.muestra || '-') + ' | Método: ' + (meta.metodo || '-') + ' | Analista: ' + (meta.analista || '-') + ' | Fecha: ' + (meta.fecha || '-'),
+          'Patrón/Certificado: ' + (meta.patron || '-'),
+          'Mensurando: ' + d.mensurando,
+          'Estimación y: ' + fmtNum(d.yVal, 6) + ' ' + d.unidad + ' | Redondeado: ' + d.yRed.toFixed(d.decU) + ' ± ' + d.uRed2.toFixed(d.decU) + ' ' + d.unidad,
+          'u_c(y): ' + fmtNum(d.uc, 5) + ' ' + d.unidad + ' | ν_eff: ' + d.vEffStr + ' | k: ' + fmtNum(d.kFactor, 3) + ' | U: ' + fmtNum(d.Uexp, 5) + ' ' + d.unidad,
+          '--------------------------------------------------------------------------------'
+        ];
+        rows.forEach(function (it, idx) {
+          var pct = d.sumVar > 0 ? ((it.varContrib / d.sumVar) * 100).toFixed(2) : '0.00';
+          var vDisp = Number.isFinite(it.grados) ? fmtNum(it.grados, 2) : '∞';
+          lines.push((idx + 1) + '. ' + it.comp.nombre + ' [Tipo ' + it.comp.tipo + '] | u(x_i)=' + fmtNum(it.uStd, 5) + ' | c_i=' + fmtNum(it.ci, 4) + ' | ν_i=' + vDisp + ' | u_i(y)=' + fmtNum(it.uiY, 5) + ' ' + d.unidad + ' (' + pct + '%)');
+        });
+
+        var txtReport = lines.join('\n');
+        document.getElementById('gum-presupuesto-pre').textContent = txtReport;
+        var gumResTbody = document.getElementById('gum-presupuesto-resumen-tbody');
+        if (gumResTbody) {
+          gumResTbody.innerHTML =
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-navy-900">Mensurando</td><td class="py-2 px-3" colspan="3">' + escapeHtml(d.mensurando) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-slate-700">Estimación y</td><td class="py-2 px-3 num-mono">' + fmtNum(d.yVal, 6) + ' ' + escapeHtml(d.unidad) + '</td><td class="py-2 px-3 font-semibold text-slate-700">Redondeo PR005/GUM</td><td class="py-2 px-3 num-mono font-bold text-tealmetro-700">' + d.yRed.toFixed(d.decU) + ' ± ' + d.uRed2.toFixed(d.decU) + ' ' + escapeHtml(d.unidad) + '</td></tr>' +
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-slate-700">u<sub>c</sub>(y)</td><td class="py-2 px-3 num-mono">' + fmtNum(d.uc, 5) + ' ' + escapeHtml(d.unidad) + '</td><td class="py-2 px-3 font-semibold text-slate-700">ν<sub>eff</sub> / Factor k</td><td class="py-2 px-3 num-mono">' + d.vEffStr + ' / k = ' + fmtNum(d.kFactor, 3) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-tealmetro-700">Incertidumbre expandida U</td><td class="py-2 px-3 num-mono font-bold text-tealmetro-700" colspan="3">' + fmtNum(d.Uexp, 5) + ' ' + escapeHtml(d.unidad) + '</td></tr>';
+        }
+        estadoReportes.txt = txtReport;
+        estadoReportes.json = collectFullState();
+      }
+
+      // ---------------------------------------------------------------------
+      // 3. INCERTIDUMBRE DEL ANÁLISIS
+      // ---------------------------------------------------------------------
+      function limpiarAnalisis() {
+        ['ana-mensurando', 'ana-concentracion', 'ana-unidad', 'ana-sesgo-pct', 'ana-rsd-pct', 'ana-sd-abs', 'ana-rec-u-pct', 'ana-curva-u-pct', 'ana-balanza-u-g', 'ana-vol-tol-ml', 'ana-dil-u-pct', 'ana-extra-pct', 'ana-lim-max', 'ana-extra-desc'].forEach(function (id) {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('ana-n-reps').value = '1';
+        document.getElementById('ana-k-factor').value = '2.00';
+        document.getElementById('ana-rec-media').value = '100';
+        document.getElementById('ana-masa-g').value = '1';
+        document.getElementById('ana-vol-ml').value = '100';
+        calcularAnalisis();
+        saveToLocalStorage();
+        mostrarNotificacion('Datos de Análisis limpiados.', false);
+      }
+
+      function cargarPresetAnalisis(tipo) {
+        if (tipo === 'vol') {
+          document.getElementById('ana-mensurando').value = 'Concentración de analito en disolución (curva calibración)';
+          document.getElementById('ana-concentracion').value = '15.40';
+          document.getElementById('ana-unidad').value = 'mg/L';
+          document.getElementById('ana-n-reps').value = '2';
+          document.getElementById('ana-sesgo-pct').value = '0.0';
+          document.getElementById('ana-k-factor').value = '2.00';
+          document.getElementById('ana-prec-modo').value = 'rel_sd';
+          document.getElementById('ana-rsd-pct').value = '2.20';
+          document.getElementById('ana-sd-abs').value = '0.34';
+          document.getElementById('ana-rec-media').value = '99.4';
+          document.getElementById('ana-rec-u-pct').value = '1.2';
+          document.getElementById('ana-curva-u-pct').value = '1.8';
+          document.getElementById('ana-masa-g').value = '2.500';
+          document.getElementById('ana-balanza-u-g').value = '0.00015';
+          document.getElementById('ana-vol-ml').value = '100.0';
+          document.getElementById('ana-vol-tol-ml').value = '0.10';
+          document.getElementById('ana-vol-dist').value = 'triangular';
+          document.getElementById('ana-dil-u-pct').value = '0.5';
+          document.getElementById('ana-extra-pct').value = '0.6';
+          document.getElementById('ana-lim-max').value = '25.00';
+          document.getElementById('ana-extra-desc').value = 'Blanco y estabilidad de lectura';
+        } else {
+          document.getElementById('ana-mensurando').value = 'Concentración de analito en muestra sólida';
+          document.getElementById('ana-concentracion').value = '24.80';
+          document.getElementById('ana-unidad').value = 'mg/kg';
+          document.getElementById('ana-n-reps').value = '1';
+          document.getElementById('ana-sesgo-pct').value = '0.0';
+          document.getElementById('ana-k-factor').value = '2.00';
+          document.getElementById('ana-prec-modo').value = 'rel_sd';
+          document.getElementById('ana-rsd-pct').value = '3.20';
+          document.getElementById('ana-sd-abs').value = '0.80';
+          document.getElementById('ana-rec-media').value = '98.5';
+          document.getElementById('ana-rec-u-pct').value = '2.1';
+          document.getElementById('ana-curva-u-pct').value = '1.5';
+          document.getElementById('ana-masa-g').value = '5.000';
+          document.getElementById('ana-balanza-u-g').value = '0.0002';
+          document.getElementById('ana-vol-ml').value = '50.0';
+          document.getElementById('ana-vol-tol-ml').value = '0.05';
+          document.getElementById('ana-vol-dist').value = 'rectangular';
+          document.getElementById('ana-dil-u-pct').value = '0.4';
+          document.getElementById('ana-extra-pct').value = '0.8';
+          document.getElementById('ana-lim-max').value = '40.00';
+          document.getElementById('ana-extra-desc').value = 'Efecto de matriz y blanco de reactivos';
+        }
+        actualizarVisibilidadAnalisis();
+        calcularAnalisis();
+      }
+
+      function actualizarVisibilidadAnalisis() {
+        var modo = document.getElementById('ana-prec-modo').value;
+        document.getElementById('ana-prec-rel-wrap').classList.toggle('hidden', modo !== 'rel_sd');
+        document.getElementById('ana-prec-abs-wrap').classList.toggle('hidden', modo !== 'abs_sd');
+      }
+
+      function calcularAnalisis() {
+        var mensurando = document.getElementById('ana-mensurando').value.trim() || 'Analito';
+        var yVal = Number(document.getElementById('ana-concentracion').value) || 0;
+        var unidad = document.getElementById('ana-unidad').value.trim() || 'mg/kg';
+        var nReps = Math.max(1, Number(document.getElementById('ana-n-reps').value) || 1);
+        var sesgoPct = Number(document.getElementById('ana-sesgo-pct').value) || 0;
+        var kVal = Math.max(0.1, Number(document.getElementById('ana-k-factor').value) || 2);
+
+        var modoPrec = document.getElementById('ana-prec-modo').value;
+        var uRelPrec = modoPrec === 'abs_sd'
+          ? ((Math.max(0, Number(document.getElementById('ana-sd-abs').value) || 0)) / (Math.abs(yVal) > 0 ? Math.abs(yVal) : 1)) / Math.sqrt(nReps)
+          : ((Math.max(0, Number(document.getElementById('ana-rsd-pct').value) || 0)) / 100) / Math.sqrt(nReps);
+
+        var recMedia = Math.max(0.01, Number(document.getElementById('ana-rec-media').value) || 100);
+        var uRelRec = (Math.max(0, Number(document.getElementById('ana-rec-u-pct').value) || 0)) / recMedia;
+        var uRelCurva = (Math.max(0, Number(document.getElementById('ana-curva-u-pct').value) || 0)) / 100;
+        var masaG = Math.max(0.0001, Number(document.getElementById('ana-masa-g').value) || 1);
+        var uRelMasa = (Math.SQRT2 * Math.max(0, Number(document.getElementById('ana-balanza-u-g').value) || 0)) / masaG;
+        var volMl = Math.max(0.0001, Number(document.getElementById('ana-vol-ml').value) || 1);
+        var volTolMl = Math.max(0, Number(document.getElementById('ana-vol-tol-ml').value) || 0);
+        var volDist = document.getElementById('ana-vol-dist').value;
+        var divVol = volDist === 'triangular' ? SQRT6 : volDist === 'normal' ? 2 : SQRT3;
+        var uRelVol = (volTolMl / divVol) / volMl;
+        var uRelDil = (Math.max(0, Number(document.getElementById('ana-dil-u-pct').value) || 0)) / 100;
+        var uRelExtra = (Math.max(0, Number(document.getElementById('ana-extra-pct').value) || 0)) / 100;
+        var extraDesc = document.getElementById('ana-extra-desc').value.trim() || 'Fuente adicional';
+        var limMax = parseFloat(document.getElementById('ana-lim-max').value);
+
+        var comps = [
+          { nombre: 'Precisión intermedia / reproducibilidad (s_R / √n)', uRel: uRelPrec },
+          { nombre: 'Veracidad / recuperación (u(rec) / rec)', uRel: uRelRec },
+          { nombre: 'Curva de calibración / patrón / MRC', uRel: uRelCurva },
+          { nombre: 'Pesada en balanza (tara + muestra)', uRel: uRelMasa },
+          { nombre: 'Material volumétrico', uRel: uRelVol },
+          { nombre: 'Diluciones / alícuotas adicionales', uRel: uRelDil },
+          { nombre: extraDesc, uRel: uRelExtra }
+        ].map(function (c) {
+          return { nombre: c.nombre, uRel: c.uRel, vRel: c.uRel * c.uRel, uAbs: Math.abs(yVal) * c.uRel };
+        });
+
+        var sumVRel = comps.reduce(function (acc, c) { return acc + c.vRel; }, 0);
+        var uCRel = Math.sqrt(sumVRel);
+        var uCAbs = Math.abs(yVal) * uCRel;
+        var UAbs = kVal * uCAbs;
+
+        var confTexto = 'Sin límite máximo definido.';
+        if (Number.isFinite(limMax)) {
+          if (yVal + UAbs <= limMax) confTexto = 'CONFORME frente a límite máximo ' + fmtNum(limMax, 4) + ' ' + unidad + ' (y + U = ' + fmtNum(yVal + UAbs, 4) + ').';
+          else if (yVal > limMax) confTexto = 'NO CONFORME (y = ' + fmtNum(yVal, 4) + ' > límite ' + fmtNum(limMax, 4) + ' ' + unidad + ').';
+          else confTexto = 'ZONA DE INCERTIDUMBRE: y ≤ límite, pero y + U = ' + fmtNum(yVal + UAbs, 4) + ' supera ' + fmtNum(limMax, 4) + ' ' + unidad + '.';
+        }
+        drawUpperLimitSVG('ana-conf-svg', yVal, UAbs, limMax);
+
+        var rowsHtml = comps.map(function (c) {
+          var pct = sumVRel > 0 ? (c.vRel / sumVRel) * 100 : 0;
+          return (
+            '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2 px-3 border-b border-slate-200 font-medium text-navy-900">' + escapeHtml(c.nombre) + '</td>' +
+            '<td class="py-2 px-3 border-b border-slate-200 num-mono">' + fmtNum(c.uRel * 100, 3) + '%</td>' +
+            '<td class="py-2 px-3 border-b border-slate-200 num-mono">' + fmtNum(c.uAbs, 4) + ' ' + escapeHtml(unidad) + '</td>' +
+            '<td class="py-2 px-3 border-b border-slate-200 min-w-[115px]">' +
+            '<div class="num-mono text-xs font-semibold text-slate-700">' + pct.toFixed(1) + '%</div>' +
+            '<div class="contrib-track mt-1"><div class="contrib-fill" style="width:' + Math.min(100, pct).toFixed(1) + '%"></div></div>' +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        document.getElementById('ana-resultados').innerHTML =
+          '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Incertidumbre combinada u<sub>c</sub></div>' +
+          '<div class="num-mono text-lg font-bold text-navy-900 mt-1">' + fmtNum(uCAbs, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-600 mt-0.5">Relativa: ' + fmtNum(uCRel * 100, 3) + '% | Sesgo: ' + fmtNum(sesgoPct, 2) + '%</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-teal-200 bg-tealmetro-50 p-4">' +
+          '<div class="text-xs font-semibold text-tealmetro-700">Incertidumbre expandida U (k = ' + fmtNum(kVal, 2) + ')</div>' +
+          '<div class="num-mono text-lg font-bold text-tealmetro-700 mt-1">' + fmtNum(UAbs, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-700 mt-0.5">Intervalo: [' + fmtNum(yVal - UAbs, 4) + ', ' + fmtNum(yVal + UAbs, 4) + '] ' + escapeHtml(unidad) + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Evaluación frente a criterio</div>' +
+          '<div class="text-xs font-bold text-navy-900 mt-1">' + confTexto + '</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="overflow-x-auto rounded-xl border border-slate-200 mt-4">' +
+          '<table class="min-w-full text-left border-collapse text-xs sm:text-sm">' +
+          '<thead class="bg-slate-100 text-navy-900 font-semibold">' +
+          '<tr>' +
+          '<th class="py-2 px-3 border-b border-slate-200">Componente analítica</th>' +
+          '<th class="py-2 px-3 border-b border-slate-200">u<sub>rel</sub> (%)</th>' +
+          '<th class="py-2 px-3 border-b border-slate-200">u<sub>i</sub> absoluta</th>' +
+          '<th class="py-2 px-3 border-b border-slate-200">% Varianza rel.</th>' +
+          '</tr>' +
+          '</thead>' +
+          '<tbody class="divide-y divide-slate-200 bg-white">' + rowsHtml + '</tbody>' +
+          '</table>' +
+          '</div>';
+
+        var meta = getMetaObj();
+        var txtReport = [
+          'PRESUPUESTO DE INCERTIDUMBRE DEL ANÁLISIS (ISO/IEC 17025 / GUM)',
+          'Análisis/Instrumento: ' + (meta.muestra || '-') + ' | Método: ' + (meta.metodo || '-') + ' | Analista: ' + (meta.analista || '-') + ' | Fecha: ' + (meta.fecha || '-'),
+          'Mensurando: ' + mensurando,
+          'Resultado: ' + fmtNum(yVal, 4) + ' ' + unidad + ' (n=' + nReps + ', sesgo=' + fmtNum(sesgoPct, 2) + '%, k=' + fmtNum(kVal, 2) + ')',
+          'u_c: ' + fmtNum(uCAbs, 4) + ' ' + unidad + ' (' + fmtNum(uCRel * 100, 3) + '% rel.)',
+          'U: ' + fmtNum(UAbs, 4) + ' ' + unidad + ' | Intervalo: [' + fmtNum(yVal - UAbs, 4) + ', ' + fmtNum(yVal + UAbs, 4) + '] ' + unidad,
+          'Conformidad: ' + confTexto
+        ].join('\n');
+        document.getElementById('ana-presupuesto-pre').textContent = txtReport;
+        var anaPTbody = document.getElementById('ana-presupuesto-tbody');
+        if (anaPTbody) {
+          anaPTbody.innerHTML = comps.map(function (c, pos) {
+            var pct = sumVRel > 0 ? (c.vRel / sumVRel) * 100 : 0;
+            return '<tr class="hover:bg-slate-50">' +
+              '<td class="py-2 px-3 num-mono">' + (pos + 1) + '</td>' +
+              '<td class="py-2 px-3 font-medium text-navy-900">' + escapeHtml(c.nombre) + '</td>' +
+              '<td class="py-2 px-3 num-mono">' + fmtNum(c.uRel * 100, 3) + '%</td>' +
+              '<td class="py-2 px-3 num-mono font-semibold">' + fmtNum(c.uAbs, 4) + ' ' + escapeHtml(unidad) + '</td>' +
+              '<td class="py-2 px-3 num-mono">' + fmtNum(c.vRel, 8) + '</td>' +
+              '<td class="py-2 px-3 num-mono font-semibold">' + pct.toFixed(2) + '%</td>' +
+              '</tr>';
+          }).join('');
+        }
+        var anaResTbody = document.getElementById('ana-presupuesto-resumen-tbody');
+        if (anaResTbody) {
+          anaResTbody.innerHTML =
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-navy-900">Mensurando</td><td class="py-2 px-3" colspan="3">' + escapeHtml(mensurando) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-slate-700">Resultado (y)</td><td class="py-2 px-3 num-mono">' + fmtNum(yVal, 4) + ' ' + escapeHtml(unidad) + '</td><td class="py-2 px-3 font-semibold text-slate-700">n / Sesgo / k</td><td class="py-2 px-3 num-mono">n=' + nReps + ' / ' + fmtNum(sesgoPct, 2) + '% / k=' + fmtNum(kVal, 2) + '</td></tr>' +
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-slate-700">u<sub>c</sub></td><td class="py-2 px-3 num-mono">' + fmtNum(uCAbs, 4) + ' ' + escapeHtml(unidad) + ' (' + fmtNum(uCRel * 100, 3) + '%)</td><td class="py-2 px-3 font-semibold text-tealmetro-700">Expandida U</td><td class="py-2 px-3 num-mono font-bold text-tealmetro-700">' + fmtNum(UAbs, 4) + ' ' + escapeHtml(unidad) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-slate-700">Conformidad</td><td class="py-2 px-3 font-medium" colspan="3">' + escapeHtml(confTexto) + '</td></tr>';
+        }
+        estadoReportes.txt = txtReport;
+        estadoReportes.json = collectFullState();
+      }
+
+      // ---------------------------------------------------------------------
+      // 4. MICROBIOLOGÍA TOP-DOWN (ISO 19036:2019)
+      // ---------------------------------------------------------------------
+      function limpiarMicro() {
+        ['micro-ensayo', 'micro-y-log', 'micro-criterio-max', 'micro-sR', 'micro-rms-diff', 'micro-sb', 'micro-umat'].forEach(function (id) {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('micro-n-reps').value = '1';
+        document.getElementById('micro-k-factor').value = '2.00';
+        calcularMicro();
+        saveToLocalStorage();
+        mostrarNotificacion('Datos de Microbiología limpiados.', false);
+      }
+
+      function cargarPresetMicro(preset) {
+        if (preset === 'sesgo') {
+          document.getElementById('micro-ensayo').value = 'Recuento de coagulasa positivos en producto lácteo';
+          document.getElementById('micro-y-log').value = '3.65';
+          document.getElementById('micro-unidad').value = 'log10 ufc/g';
+          document.getElementById('micro-n-reps').value = '2';
+          document.getElementById('micro-k-factor').value = '2.00';
+          document.getElementById('micro-criterio-max').value = '4.00';
+          document.getElementById('micro-sr-modo').value = 'duplicados';
+          document.getElementById('micro-sR').value = '0.18';
+          document.getElementById('micro-rms-diff').value = '0.26';
+          document.getElementById('micro-sb').value = '0.07';
+          document.getElementById('micro-umat').value = '0.04';
+        } else {
+          document.getElementById('micro-ensayo').value = 'Recuento de Enterobacteriaceae en alimento';
+          document.getElementById('micro-y-log').value = '4.20';
+          document.getElementById('micro-unidad').value = 'log10 ufc/g';
+          document.getElementById('micro-n-reps').value = '1';
+          document.getElementById('micro-k-factor').value = '2.00';
+          document.getElementById('micro-criterio-max').value = '5.00';
+          document.getElementById('micro-sr-modo').value = 'directo';
+          document.getElementById('micro-sR').value = '0.18';
+          document.getElementById('micro-rms-diff').value = '0.25';
+          document.getElementById('micro-sb').value = '0.04';
+          document.getElementById('micro-umat').value = '0.03';
+        }
+        actualizarVisibilidadMicro();
+        calcularMicro();
+      }
+
+      function actualizarVisibilidadMicro() {
+        var modo = document.getElementById('micro-sr-modo').value;
+        document.getElementById('micro-sr-dir-wrap').classList.toggle('hidden', modo !== 'directo');
+        document.getElementById('micro-sr-dup-wrap').classList.toggle('hidden', modo !== 'duplicados');
+      }
+
+      function calcularMicro() {
+        var ensayo = document.getElementById('micro-ensayo').value.trim() || 'Ensayo microbiológico';
+        var yLog = Number(document.getElementById('micro-y-log').value) || 0;
+        var unidad = document.getElementById('micro-unidad').value;
+        var nReps = Math.max(1, Number(document.getElementById('micro-n-reps').value) || 1);
+        var kVal = Math.max(0.5, Number(document.getElementById('micro-k-factor').value) || 2);
+        var critMax = parseFloat(document.getElementById('micro-criterio-max').value);
+
+        var modo = document.getElementById('micro-sr-modo').value;
+        var sR = modo === 'duplicados'
+          ? (Math.max(0, Number(document.getElementById('micro-rms-diff').value) || 0)) / Math.SQRT2
+          : Math.max(0, Number(document.getElementById('micro-sR').value) || 0);
+
+        var sb = Math.max(0, Number(document.getElementById('micro-sb').value) || 0);
+        var uMat = Math.max(0, Number(document.getElementById('micro-umat').value) || 0);
+        var uRep = sR / Math.sqrt(nReps);
+        var uC = Math.sqrt(uRep * uRep + sb * sb + uMat * uMat);
+        var U = kVal * uC;
+        var limSup = yLog + U;
+
+        var evalCrit = 'Sin criterio máximo definido.';
+        if (Number.isFinite(critMax)) {
+          if (limSup <= critMax) evalCrit = 'SATISFACTORIO: límite superior (y + U = ' + fmtNum(limSup, 3) + ') ≤ criterio (' + fmtNum(critMax, 3) + ').';
+          else if (yLog > critMax) evalCrit = 'NO SATISFACTORIO: resultado (' + fmtNum(yLog, 3) + ') > criterio (' + fmtNum(critMax, 3) + ').';
+          else evalCrit = 'PRECAUCIÓN / ZONA SUPERIOR: y ≤ criterio, pero y + U = ' + fmtNum(limSup, 3) + ' supera ' + fmtNum(critMax, 3) + '.';
+        }
+        drawUpperLimitSVG('micro-conf-svg', yLog, U, critMax);
+
+        document.getElementById('micro-resultados').innerHTML =
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Reproducibilidad s<sub>R</sub> y u<sub>rep</sub> (n=' + nReps + ')</div>' +
+          '<div class="num-mono text-lg font-bold text-navy-900 mt-1">s<sub>R</sub> = ' + fmtNum(sR, 4) + '</div>' +
+          '<div class="num-mono text-xs text-slate-600 mt-0.5">u<sub>rep</sub> = ' + fmtNum(uRep, 4) + ' | s<sub>b</sub> = ' + fmtNum(sb, 4) + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Incertidumbre combinada u<sub>c</sub></div>' +
+          '<div class="num-mono text-lg font-bold text-navy-900 mt-1">' + fmtNum(uC, 4) + ' log<sub>10</sub></div>' +
+          '<div class="num-mono text-xs text-slate-600 mt-0.5">u<sub>mat</sub> = ' + fmtNum(uMat, 4) + ' log<sub>10</sub></div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-teal-200 bg-tealmetro-50 p-4">' +
+          '<div class="text-xs font-semibold text-tealmetro-700">Incertidumbre expandida U (k = ' + fmtNum(kVal, 2) + ')</div>' +
+          '<div class="num-mono text-lg font-bold text-tealmetro-700 mt-1">' + fmtNum(U, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-700 mt-0.5">Límite superior (y + U): ' + fmtNum(limSup, 3) + '</div>' +
+          '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
+          '<div class="text-xs font-semibold text-slate-500">Evaluación frente a criterio</div>' +
+          '<div class="text-xs font-bold text-navy-900 mt-1">' + evalCrit + '</div>' +
+          '</div>' +
+          '</div>';
+
+        var meta = getMetaObj();
+        var txtReport = [
+          'PRESUPUESTO MICROBIOLOGÍA TOP-DOWN (ISO 19036:2019)',
+          'Análisis/Instrumento: ' + (meta.muestra || '-') + ' | Método: ' + (meta.metodo || '-') + ' | Analista: ' + (meta.analista || '-') + ' | Fecha: ' + (meta.fecha || '-'),
+          'Ensayo: ' + ensayo,
+          'Resultado: ' + fmtNum(yLog, 3) + ' ' + unidad + ' (n=' + nReps + ', k=' + fmtNum(kVal, 2) + ')',
+          's_R: ' + fmtNum(sR, 4) + ' | u_rep: ' + fmtNum(uRep, 4) + ' | s_b: ' + fmtNum(sb, 4) + ' | u_mat: ' + fmtNum(uMat, 4),
+          'u_c: ' + fmtNum(uC, 4) + ' log10 | U: ' + fmtNum(U, 4) + ' ' + unidad + ' | Límite superior (y + U): ' + fmtNum(limSup, 3),
+          'Criterio: ' + evalCrit
+        ].join('\n');
+        document.getElementById('micro-presupuesto-pre').textContent = txtReport;
+        var microPTbody = document.getElementById('micro-presupuesto-tbody');
+        if (microPTbody) {
+          var vCombM = uRep * uRep + sb * sb + uMat * uMat;
+          var mRows = [
+            { nombre: 'Reproducibilidad de la media (u_rep = s_R / √n)', val: uRep },
+            { nombre: 'Sesgo de laboratorio (s_b)', val: sb },
+            { nombre: 'Matriz / componente adicional (u_mat)', val: uMat }
+          ];
+          microPTbody.innerHTML = mRows.map(function (r, pos) {
+            var v = r.val * r.val;
+            var pct = vCombM > 0 ? (v / vCombM) * 100 : 0;
+            return '<tr class="hover:bg-slate-50">' +
+              '<td class="py-2 px-3 num-mono">' + (pos + 1) + '</td>' +
+              '<td class="py-2 px-3 font-medium text-navy-900">' + escapeHtml(r.nombre) + '</td>' +
+              '<td class="py-2 px-3 num-mono font-semibold">' + fmtNum(r.val, 4) + ' log<sub>10</sub></td>' +
+              '<td class="py-2 px-3 num-mono">' + fmtNum(v, 6) + '</td>' +
+              '<td class="py-2 px-3 num-mono font-semibold">' + pct.toFixed(2) + '%</td>' +
+              '</tr>';
+          }).join('');
+        }
+        var microResTbody = document.getElementById('micro-presupuesto-resumen-tbody');
+        if (microResTbody) {
+          microResTbody.innerHTML =
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-navy-900">Ensayo</td><td class="py-2 px-3" colspan="3">' + escapeHtml(ensayo) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-slate-700">Resultado (log<sub>10</sub>)</td><td class="py-2 px-3 num-mono">' + fmtNum(yLog, 3) + ' ' + escapeHtml(unidad) + '</td><td class="py-2 px-3 font-semibold text-slate-700">n / k / s<sub>R</sub></td><td class="py-2 px-3 num-mono">n=' + nReps + ' / k=' + fmtNum(kVal, 2) + ' / s<sub>R</sub>=' + fmtNum(sR, 4) + '</td></tr>' +
+            '<tr class="bg-slate-50"><td class="py-2 px-3 font-semibold text-slate-700">u<sub>c</sub></td><td class="py-2 px-3 num-mono">' + fmtNum(uC, 4) + ' log<sub>10</sub></td><td class="py-2 px-3 font-semibold text-tealmetro-700">Expandida U / y+U</td><td class="py-2 px-3 num-mono font-bold text-tealmetro-700">' + fmtNum(U, 4) + ' / ' + fmtNum(limSup, 3) + ' ' + escapeHtml(unidad) + '</td></tr>' +
+            '<tr><td class="py-2 px-3 font-semibold text-slate-700">Criterio</td><td class="py-2 px-3 font-medium" colspan="3">' + escapeHtml(evalCrit) + '</td></tr>';
+        }
+        estadoReportes.txt = txtReport;
+        estadoReportes.json = collectFullState();
+      }
+
+      // ---------------------------------------------------------------------
+      // 5. PROCEDIMIENTO PR005-CEP-I&D
+      // ---------------------------------------------------------------------
+      function limpiarPR005() {
+        ['pr005-emp-lista', 'pr005-y-raw', 'pr005-u-raw', 'pr005-tol-proc', 'pr005-u-adicional', 'pr005-unidad', 'pr005-serie-obs', 'pr005-sp-series'].forEach(function (id) {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('pr005-corr-max').checked = false;
+        document.getElementById('pr005-n-actual').value = '1';
+        calcularPR005();
+        saveToLocalStorage();
+        mostrarNotificacion('Datos de PR005-CEP-I&D limpiados.', false);
+      }
+
+      function cargarPresetPR005(ej) {
+        if (ej === 'ej2') {
+          document.getElementById('pr005-emp-lista').value = '0.08, 0.05, 0.03';
+          document.getElementById('pr005-y-raw').value = '100.0246';
+          document.getElementById('pr005-u-raw').value = '0.034';
+          document.getElementById('pr005-tol-proc').value = '1.00';
+          document.getElementById('pr005-u-adicional').value = '0.017';
+          document.getElementById('pr005-unidad').value = 'g';
+          document.getElementById('pr005-corr-max').checked = true;
+          document.getElementById('pr005-serie-obs').value = '100.01, 100.03, 100.02, 100.04, 100.01, 100.03';
+          document.getElementById('pr005-sp-series').value = '0.072:45, 0.075:50, 0.219:50, 0.127:46, 0.032:43, 0.127:50, 0.133:43, 0.064:42';
+          document.getElementById('pr005-n-actual').value = '50';
+        } else {
+          document.getElementById('pr005-emp-lista').value = '0.05, 0.03, 0.02';
+          document.getElementById('pr005-y-raw').value = '155.0842';
+          document.getElementById('pr005-u-raw').value = '0.1927';
+          document.getElementById('pr005-tol-proc').value = '2.00';
+          document.getElementById('pr005-u-adicional').value = '0.025';
+          document.getElementById('pr005-unidad').value = '°C';
+          document.getElementById('pr005-corr-max').checked = false;
+          document.getElementById('pr005-serie-obs').value = '155.3, 155.1, 154.8, 155.6, 155.3, 155.2, 154.5, 154.9, 155.1, 155.0';
+          document.getElementById('pr005-sp-series').value = '0.072:45, 0.075:50, 0.219:50, 0.127:46, 0.032:43, 0.127:50, 0.133:43, 0.064:42';
+          document.getElementById('pr005-n-actual').value = '50';
+        }
+        calcularPR005();
+      }
+
+      function calcularPR005() {
+        var emps = parseNumCSV(document.getElementById('pr005-emp-lista').value);
+        var empS = Math.sqrt(emps.reduce(function (acc, val) { return acc + val * val; }, 0));
+        var yRaw = Number(document.getElementById('pr005-y-raw').value) || 0;
+        var uRaw = Math.max(0, Number(document.getElementById('pr005-u-raw').value) || 0);
+        var tolProc = Math.max(0, Number(document.getElementById('pr005-tol-proc').value) || 0);
+        var uAdic = Math.max(0, Number(document.getElementById('pr005-u-adicional').value) || 0);
+        var unidad = document.getElementById('pr005-unidad').value.trim() || 'unidad';
+        var corrMax = document.getElementById('pr005-corr-max').checked;
+
+        var uTot = corrMax ? (uRaw + uAdic) : Math.sqrt(uRaw * uRaw + uAdic * uAdic);
+        var uRed2 = roundToSigFigs(uTot, 2);
+        var decU = getDecimalPlacesOfRounded(uTot, 2);
+        var yRed = Number(yRaw.toFixed(decU));
+        var tercioT = tolProc > 0 ? tolProc / 3 : 0;
+        var aplicaTercio = tolProc > 0 && uTot < tercioT;
+        var laTxt = tolProc > 0
+          ? (tolProc >= uTot ? 'LA = √(T² − U²) = ' + fmtNum(Math.sqrt(tolProc * tolProc - uTot * uTot), 4) + ' ' + unidad : 'U supera a T (LA no real)')
+          : 'Defina T > 0 para LA.';
+
+        document.getElementById('pr005-res-sistema').innerHTML =
+          '<div class="num-mono font-semibold text-navy-900">EMP<sub>S</sub> = √(Σ EMP<sub>i</sub>²) = ' + fmtNum(empS, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-slate-700">Incertidumbre combinada (' + (corrMax ? 'correlación máxima Ec. 14' : 'combinación cuadrática') + '): ' + fmtNum(uTot, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono font-bold text-tealmetro-700">Redondeo PR005 Sec. 9 (2 c.s. en U): ' + yRed.toFixed(decU) + ' ± ' + uRed2.toFixed(decU) + ' ' + escapeHtml(unidad) + '</div>' +
+          '<div class="num-mono text-xs text-slate-700">' +
+          (tolProc > 0 ? 'T/3 = ' + fmtNum(tercioT, 4) + ' ' + escapeHtml(unidad) + (aplicaTercio ? ' (U < T/3: puede informarse T/3)' : ' (U ≥ T/3: informe U)') + ' | ' : '') +
+          laTxt + '</div>';
+
+        var obs = parseNumCSV(document.getElementById('pr005-serie-obs').value);
+        var estHtml = '';
+        if (obs.length >= 2) {
+          var nObs = obs.length;
+          var media = obs.reduce(function (a, b) { return a + b; }, 0) / nObs;
+          var sq = obs.reduce(function (a, b) { var d = b - media; return a + d * d; }, 0);
+          var sObs = Math.sqrt(sq / (nObs - 1));
+          var uA = sObs / Math.sqrt(nObs);
+          var xMax = Math.max.apply(null, obs);
+          var xMin = Math.min.apply(null, obs);
+          var uRango = (xMax - xMin) / Math.sqrt(12);
+          estHtml +=
+            '<div class="num-mono font-semibold text-navy-900">Ejemplo 1 (n=' + nObs + '): x̄ = ' + fmtNum(media, 4) + ' ' + escapeHtml(unidad) + ', s = ' + fmtNum(sObs, 4) + ', u<sub>A</sub> = s/√n = ' + fmtNum(uA, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+            '<div class="num-mono text-xs text-slate-700">Rango [' + fmtNum(xMin, 3) + ', ' + fmtNum(xMax, 3) + '] → (x<sub>max</sub> − x<sub>min</sub>)/√12 = ' + fmtNum(uRango, 4) + ' ' + escapeHtml(unidad) + '</div>';
+        } else {
+          estHtml += '<div class="text-xs text-slate-600">Ingrese al menos 2 observaciones para Ejemplo 1.</div>';
+        }
+
+        var spList = parseSpCSV(document.getElementById('pr005-sp-series').value);
+        var nAct = Math.max(1, Number(document.getElementById('pr005-n-actual').value) || 1);
+        if (spList.length > 0) {
+          var numSp = spList.reduce(function (a, it) { return a + it.v * it.s * it.s; }, 0);
+          var denSp = spList.reduce(function (a, it) { return a + it.v; }, 0);
+          var spVar = denSp > 0 ? numSp / denSp : 0;
+          var spSd = Math.sqrt(spVar);
+          var uSp = spSd / Math.sqrt(nAct);
+          estHtml +=
+            '<div class="num-mono font-semibold text-navy-900 pt-1 border-t border-slate-200">Ejemplo 2 (' + spList.length + ' series, Σν<sub>i</sub>=' + denSp + '): S<sub>p</sub>² = ' + fmtNum(spVar, 5) + ', S<sub>p</sub> = ' + fmtNum(spSd, 4) + ' ' + escapeHtml(unidad) + '</div>' +
+            '<div class="num-mono text-xs text-tealmetro-700 font-semibold">u<sub>A</sub> = S<sub>p</sub> / √(n=' + nAct + ') = ' + fmtNum(uSp, 4) + ' ' + escapeHtml(unidad) + '</div>';
+        }
+        document.getElementById('pr005-res-estadistica').innerHTML = estHtml;
+
+        estadoReportes.txt = [
+          'PROCEDIMIENTO PR005-CEP-I&D (v1, 10/11/2026)',
+          'EMP_S: ' + fmtNum(empS, 4) + ' ' + unidad,
+          'Resultado redondeado (Sec. 9): ' + yRed.toFixed(decU) + ' ± ' + uRed2.toFixed(decU) + ' ' + unidad,
+          laTxt
+        ].join('\n');
+        estadoReportes.json = collectFullState();
+      }
+
+      // ---------------------------------------------------------------------
+      // 1 Y 6. GUÍA, NORMAS Y GLOSARIO
+      // ---------------------------------------------------------------------
+      function renderGuia() {
+        var pasos = GUIAS_DATA[activeGuide] || GUIAS_DATA.medicion;
+        document.getElementById('guia-contenido').innerHTML = pasos.map(function (p) {
+          return (
+            '<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-2">' +
+            '<h3 class="text-sm sm:text-base font-bold text-navy-900">' + p.paso + '</h3>' +
+            '<p class="text-sm text-slate-700 leading-relaxed">' + p.detalle + '</p>' +
+            '<div class="rounded-lg bg-white border border-slate-200 px-3 py-2 num-mono text-xs text-tealmetro-700 overflow-x-auto">' + p.formula + '</div>' +
+            '</div>'
+          );
+        }).join('');
+        document.querySelectorAll('.guide-track-btn').forEach(function (btn) {
+          var sel = btn.getAttribute('data-guide-track') === activeGuide;
+          btn.className = 'guide-track-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer ' +
+            (sel ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-navy-900 border-slate-300 hover:bg-slate-50');
+        });
+      }
+
+      function renderNormas(filtro) {
+        document.getElementById('normas-tabla-body').innerHTML = NORMAS_DATA.map(function (n) {
+          return '<tr class="hover:bg-slate-50"><td class="py-2.5 px-3.5 border-b border-slate-200 font-semibold text-navy-900 whitespace-nowrap">' + n.norma + '</td><td class="py-2.5 px-3.5 border-b border-slate-200 text-slate-700">' + n.uso + '</td></tr>';
+        }).join('');
+        var q = (filtro || '').trim().toLowerCase();
+        var lista = GLOSARIO_DATA.filter(function (g) {
+          return !q || g.termino.toLowerCase().indexOf(q) !== -1 || g.definicion.toLowerCase().indexOf(q) !== -1;
+        });
+        document.getElementById('glosario-lista').innerHTML = lista.map(function (g) {
+          return '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1"><h4 class="text-sm font-bold text-navy-900">' + g.termino + '</h4><p class="text-xs sm:text-sm text-slate-700 leading-relaxed">' + g.definicion + '</p></div>';
+        }).join('');
+      }
+
+      // ---------------------------------------------------------------------
+      // NAVEGACIÓN Y EVENTOS
+      // ---------------------------------------------------------------------
+      function activarTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.mode-panel').forEach(function (sec) { sec.classList.add('hidden'); });
+        var targetPanel = document.getElementById('panel-' + tabName);
+        if (targetPanel) targetPanel.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-tab') === tabName;
+          btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ' +
+            (active ? 'bg-tealmetro-600 text-white shadow-xs' : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white');
+        });
+
+        var meta = {
+          guia: { txt: 'Módulo activo: Guía Paso a Paso', desc: '— Flujo metodológico de referencia (Medición, Análisis y Microbiología).' },
+          gum: { txt: 'Módulo activo: Calculadora GUM (Medición)', desc: '— Calibración, propagación matemática, covarianza y conformidad.' },
+          analisis: { txt: 'Módulo activo: Incertidumbre del Análisis', desc: '— Ensayos fisicoquímicos y químicos (precisión, recuperación, masa, volumen).' },
+          micro: { txt: 'Módulo activo: Microbiología Top-Down (ISO 19036:2019)', desc: '— Escala log₁₀ a partir de s_R, s_b y matriz.' },
+          pr005: { txt: 'Módulo activo: Procedimiento PR005-CEP-I&D', desc: '— EMP_S, redondeo a 2 c.s., regla T/3, LA y ejemplos.' },
+          normas: { txt: 'Módulo activo: Normas y Glosario', desc: '— Marco normativo VIM / GUM / ISO y buscador de términos.' }
+        };
+        var m = meta[tabName] || meta.guia;
+        document.getElementById('modulo-activo-texto').textContent = m.txt;
+        document.getElementById('modulo-activo-desc').textContent = m.desc;
+
+        if (tabName === 'gum') calcularGUM();
+        else if (tabName === 'analisis') calcularAnalisis();
+        else if (tabName === 'micro') calcularMicro();
+        else if (tabName === 'pr005') calcularPR005();
+        else if (tabName === 'normas') renderNormas(document.getElementById('glosario-filtro').value);
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () { activarTab(btn.getAttribute('data-tab')); saveToLocalStorage(); });
+        });
+        document.querySelectorAll('.guide-track-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () { activeGuide = btn.getAttribute('data-guide-track'); renderGuia(); });
+        });
+        document.getElementById('dist-help-select').addEventListener('change', renderDistHelp);
+
+        ['meta-muestra', 'meta-metodo', 'meta-analista', 'meta-patron', 'meta-fecha'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', saveToLocalStorage);
+        });
+
+        // GUM
+        document.getElementById('btn-gum-preset-bloque').addEventListener('click', function () { cargarPresetGUM('bloque'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: bloque patrón longitudinal (GUM Anexo H.1).', false); });
+        document.getElementById('btn-gum-preset-formula').addEventListener('click', function () { cargarPresetGUM('formula'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: fórmula personalizada y capacidad de medición.', false); });
+        document.getElementById('btn-gum-limpiar').addEventListener('click', limpiarGUM);
+        document.getElementById('btn-gum-agregar-comp').addEventListener('click', function () {
+          gumComps.push(nuevaCompGUM({ nombre: 'Componente adicional', xVal: 1, tipo: 'B', metodo: 'rect_a', datoBase: 0.001, param: 1, coefSens: 1, grados: Infinity }));
+          renderTablaGUM(); renderCorrPairsGUM(); calcularGUM(); saveToLocalStorage();
+        });
+        document.getElementById('btn-gum-add-pair').addEventListener('click', function () {
+          if (gumComps.length < 2) { mostrarNotificacion('Agregue al menos 2 componentes para correlacionar.', true); return; }
+          gumCorrPairs.push({ a: 0, b: 1, r: 0.5 });
+          renderCorrPairsGUM(); calcularGUM(); saveToLocalStorage();
+        });
+        document.getElementById('gum-corr-pairs-list').addEventListener('input', function (e) {
+          var row = e.target.closest('[data-pair-idx]');
+          if (!row) return;
+          var idx = Number(row.getAttribute('data-pair-idx'));
+          var f = e.target.getAttribute('data-pfield');
+          if (f === 'r') gumCorrPairs[idx].r = Number(e.target.value) || 0;
+          calcularGUM(); saveToLocalStorage();
+        });
+        document.getElementById('gum-corr-pairs-list').addEventListener('change', function (e) {
+          var row = e.target.closest('[data-pair-idx]');
+          if (!row) return;
+          var idx = Number(row.getAttribute('data-pair-idx'));
+          var f = e.target.getAttribute('data-pfield');
+          if (f === 'a' || f === 'b') gumCorrPairs[idx][f] = Number(e.target.value) || 0;
+          calcularGUM(); saveToLocalStorage();
+        });
+        document.getElementById('gum-corr-pairs-list').addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-paction="del"]');
+          if (!btn) return;
+          var idx = Number(btn.closest('[data-pair-idx]').getAttribute('data-pair-idx'));
+          gumCorrPairs.splice(idx, 1);
+          renderCorrPairsGUM(); calcularGUM(); saveToLocalStorage();
+        });
+
+        ['gum-modelo-modo', 'gum-corr-modo', 'gum-k-modo'].forEach(function (id) {
+          document.getElementById(id).addEventListener('change', function () { actualizarVisibilidadGUM(); calcularGUM(); saveToLocalStorage(); });
+        });
+        ['gum-mensurando', 'gum-estimacion-y', 'gum-unidad', 'gum-formula-expr', 'gum-auto-y-formula', 'gum-k-manual', 'gum-lsl', 'gum-usl', 'gum-guard-mult', 'gum-proceso-sd'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.addEventListener('input', function () { calcularGUM(); saveToLocalStorage(); }); el.addEventListener('change', function () { calcularGUM(); saveToLocalStorage(); }); }
+        });
+        document.getElementById('gum-orden-criterio').addEventListener('change', renderPresupuestoGUM);
+
+        var gumTbody = document.getElementById('gum-tabla-body');
+        gumTbody.addEventListener('input', function (e) {
+          var tr = e.target.closest('tr');
+          if (!tr) return;
+          var comp = gumComps.find(function (c) { return c.id === tr.getAttribute('data-gum-id'); });
+          if (!comp) return;
+          var f = e.target.getAttribute('data-gfield');
+          if (f === 'nombre') { comp.nombre = e.target.value; renderCorrPairsGUM(); }
+          else if (f === 'xVal') comp.xVal = Number(e.target.value) || 0;
+          else if (f === 'datoBase') comp.datoBase = Number(e.target.value) || 0;
+          else if (f === 'replicasStr') comp.replicasStr = e.target.value;
+          else if (f === 'param') comp.param = Number(e.target.value) || 1;
+          else if (f === 'coefSens') { var cs = Number(e.target.value); comp.coefSens = Number.isFinite(cs) ? cs : 1; }
+          else if (f === 'grados') { var raw = e.target.value.trim(); comp.grados = raw === '' ? Infinity : Math.max(1, Number(raw) || Infinity); }
+          calcularGUM(); saveToLocalStorage();
+        });
+        gumTbody.addEventListener('change', function (e) {
+          var tr = e.target.closest('tr');
+          if (!tr) return;
+          var comp = gumComps.find(function (c) { return c.id === tr.getAttribute('data-gum-id'); });
+          if (!comp) return;
+          var f = e.target.getAttribute('data-gfield');
+          if (f === 'tipo') { comp.tipo = e.target.value; comp.metodo = comp.tipo === 'A' ? 'replicas' : 'rect_a'; comp.param = comp.tipo === 'A' ? 5 : 1; renderTablaGUM(); }
+          else if (f === 'metodo') { comp.metodo = e.target.value; renderTablaGUM(); }
+          calcularGUM(); saveToLocalStorage();
+        });
+        gumTbody.addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-gaction="del"]');
+          if (!btn) return;
+          if (gumComps.length <= 1) { mostrarNotificacion('Debe conservar al menos una componente.', true); return; }
+          var cid = btn.closest('tr').getAttribute('data-gum-id');
+          gumComps = gumComps.filter(function (c) { return c.id !== cid; });
+          gumCorrPairs = [];
+          renderTablaGUM(); renderCorrPairsGUM(); calcularGUM(); saveToLocalStorage();
+        });
+
+        document.getElementById('btn-gum-copiar-pres').addEventListener('click', function () { copiarTexto(document.getElementById('gum-presupuesto-pre').textContent, 'Presupuesto GUM copiado.'); });
+        document.getElementById('btn-gum-descargar-txt').addEventListener('click', function () { descargarArchivo('presupuesto_gum.txt', document.getElementById('gum-presupuesto-pre').textContent, 'text/plain;charset=utf-8'); });
+        document.getElementById('btn-gum-descargar-json').addEventListener('click', function () { descargarArchivo('presupuesto_gum.json', JSON.stringify(collectFullState(), null, 2), 'application/json'); });
+
+        // Análisis
+        document.getElementById('btn-ana-preset-hplc').addEventListener('click', function () { cargarPresetAnalisis('hplc'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: análisis en matriz sólida (mg/kg).', false); });
+        document.getElementById('btn-ana-preset-vol').addEventListener('click', function () { cargarPresetAnalisis('vol'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: análisis en disolución (mg/L).', false); });
+        document.getElementById('btn-ana-limpiar').addEventListener('click', limpiarAnalisis);
+        document.getElementById('ana-prec-modo').addEventListener('change', function () { actualizarVisibilidadAnalisis(); calcularAnalisis(); saveToLocalStorage(); });
+        ['ana-mensurando', 'ana-concentracion', 'ana-unidad', 'ana-n-reps', 'ana-sesgo-pct', 'ana-k-factor', 'ana-rsd-pct', 'ana-sd-abs', 'ana-rec-media', 'ana-rec-u-pct', 'ana-curva-u-pct', 'ana-masa-g', 'ana-balanza-u-g', 'ana-vol-ml', 'ana-vol-tol-ml', 'ana-vol-dist', 'ana-dil-u-pct', 'ana-extra-pct', 'ana-lim-max', 'ana-extra-desc'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.addEventListener('input', function () { calcularAnalisis(); saveToLocalStorage(); }); el.addEventListener('change', function () { calcularAnalisis(); saveToLocalStorage(); }); }
+        });
+        document.getElementById('btn-ana-copiar-pres').addEventListener('click', function () { copiarTexto(document.getElementById('ana-presupuesto-pre').textContent, 'Presupuesto de análisis copiado.'); });
+        document.getElementById('btn-ana-descargar-txt').addEventListener('click', function () { descargarArchivo('presupuesto_analisis.txt', document.getElementById('ana-presupuesto-pre').textContent, 'text/plain;charset=utf-8'); });
+        document.getElementById('btn-ana-descargar-json').addEventListener('click', function () { descargarArchivo('presupuesto_analisis.json', JSON.stringify(collectFullState(), null, 2), 'application/json'); });
+
+        // Microbiología
+        document.getElementById('btn-micro-preset-placa').addEventListener('click', function () { cargarPresetMicro('placa'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: recuento en placa top-down (ISO 19036:2019).', false); });
+        document.getElementById('btn-micro-preset-sesgo').addEventListener('click', function () { cargarPresetMicro('sesgo'); saveToLocalStorage(); mostrarNotificacion('Preset cargado: duplicados con sesgo s_b y criterio.', false); });
+        document.getElementById('btn-micro-limpiar').addEventListener('click', limpiarMicro);
+        document.getElementById('micro-sr-modo').addEventListener('change', function () { actualizarVisibilidadMicro(); calcularMicro(); saveToLocalStorage(); });
+        ['micro-ensayo', 'micro-y-log', 'micro-unidad', 'micro-n-reps', 'micro-k-factor', 'micro-criterio-max', 'micro-sR', 'micro-rms-diff', 'micro-sb', 'micro-umat'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.addEventListener('input', function () { calcularMicro(); saveToLocalStorage(); }); el.addEventListener('change', function () { calcularMicro(); saveToLocalStorage(); }); }
+        });
+        document.getElementById('btn-micro-copiar-pres').addEventListener('click', function () { copiarTexto(document.getElementById('micro-presupuesto-pre').textContent, 'Presupuesto microbiológico copiado.'); });
+        document.getElementById('btn-micro-descargar-txt').addEventListener('click', function () { descargarArchivo('presupuesto_microbiologia.txt', document.getElementById('micro-presupuesto-pre').textContent, 'text/plain;charset=utf-8'); });
+        document.getElementById('btn-micro-descargar-json').addEventListener('click', function () { descargarArchivo('presupuesto_microbiologia.json', JSON.stringify(collectFullState(), null, 2), 'application/json'); });
+
+        // PR005
+        document.getElementById('btn-pr005-preset-ej1').addEventListener('click', function () { cargarPresetPR005('ej1'); saveToLocalStorage(); mostrarNotificacion('Cargado Ejemplo 1 del PR005-CEP-I&D.', false); });
+        document.getElementById('btn-pr005-preset-ej2').addEventListener('click', function () { cargarPresetPR005('ej2'); saveToLocalStorage(); mostrarNotificacion('Cargado Ejemplo 2 del PR005-CEP-I&D.', false); });
+        document.getElementById('btn-pr005-limpiar').addEventListener('click', limpiarPR005);
+        ['pr005-emp-lista', 'pr005-y-raw', 'pr005-u-raw', 'pr005-tol-proc', 'pr005-u-adicional', 'pr005-unidad', 'pr005-corr-max', 'pr005-serie-obs', 'pr005-sp-series', 'pr005-n-actual'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.addEventListener('input', function () { calcularPR005(); saveToLocalStorage(); }); el.addEventListener('change', function () { calcularPR005(); saveToLocalStorage(); }); }
+        });
+
+        // Globales
+        document.getElementById('glosario-filtro').addEventListener('input', function () { renderNormas(this.value); });
+        document.getElementById('btn-imprimir').addEventListener('click', function () { window.print(); });
+        document.getElementById('btn-copiar-informe').addEventListener('click', function () { copiarTexto(estadoReportes.txt, 'Informe técnico copiado al portapapeles.'); });
+        document.getElementById('btn-exportar-json').addEventListener('click', function () {
+          descargarArchivo('informe_incertidumbre_v2.json', JSON.stringify(collectFullState(), null, 2), 'application/json');
+          mostrarNotificacion('Estado completo exportado en JSON.', false);
+        });
+        document.getElementById('input-importar-json').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var parsed = JSON.parse(ev.target.result);
+              applyFullState(parsed);
+              saveToLocalStorage();
+              mostrarNotificacion('Archivo JSON importado correctamente.', false);
+            } catch (err) {
+              mostrarNotificacion('No se pudo leer el archivo JSON: ' + err.message, true);
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+        document.getElementById('btn-limpiar-todo').addEventListener('click', function () {
+          ['meta-muestra', 'meta-metodo', 'meta-analista', 'meta-patron', 'meta-fecha'].forEach(function (id) { document.getElementById(id).value = ''; });
+          limpiarGUM(); limpiarAnalisis(); limpiarMicro(); limpiarPR005();
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          mostrarNotificacion('Todos los módulos fueron limpiados.', false);
+        });
+        document.getElementById('btn-cerrar-notificacion').addEventListener('click', function () {
+          document.getElementById('notificacion-banner').classList.add('hidden');
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('meta-fecha').value = new Date().toISOString().split('T')[0];
+        renderGuia();
+        renderNormas('');
+        renderDistHelp();
+
+        var loaded = false;
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) loaded = applyFullState(JSON.parse(saved));
+        } catch (e) { loaded = false; }
+
+        if (!loaded) {
+          cargarPresetGUM('bloque');
+          cargarPresetAnalisis('hplc');
+          cargarPresetMicro('placa');
+          cargarPresetPR005('ej1');
+          activarTab('guia');
+        }
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>
